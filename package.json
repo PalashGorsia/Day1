@@ -7,8 +7,8 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "dev": "npm run dev -w apps/server",
-    "build": "npm run build -w packages/shared && npm run build -w apps/server",
-    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/server",
+    "build": "npm run build -w packages/shared && npm run build -w apps/server && npm run build -w apps/client",
+    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/server && npm run typecheck -w apps/client",
     "test": "npm run test -w apps/server",
     "lint": "eslint .",
     "format": "prettier --write ."
