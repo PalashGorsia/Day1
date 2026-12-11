@@ -85,7 +85,8 @@ export function toolsFor(stage: Stage, domain: DomainDefinition | null): ToolDef
 export function toToolSpec(tool: ToolDef, domain: DomainDefinition | null) {
   const parameters = tool.parameters
     ? tool.parameters(domain)
-    : (zodToJsonSchema(tool.input, { $refStrategy: 'none', target: 'openApi3' }) as Record<string, unknown>);
+    : (zodToJsonSchema(tool.input, { $refStrategy: 'none', target: 'jsonSchema7' }) as Record<string, unknown>);
+  delete parameters.$schema;
   return { name: tool.name, description: tool.description, parameters };
 }
 

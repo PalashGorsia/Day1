@@ -13,7 +13,7 @@ export const RouterDecisionSchema = z.object({
 });
 export type RouterDecision = z.infer<typeof RouterDecisionSchema>;
 
-const jsonSchema = zodToJsonSchema(RouterDecisionSchema, { $refStrategy: 'none', target: 'openApi3' }) as Record<string, unknown>;
+const jsonSchema = zodToJsonSchema(RouterDecisionSchema, { $refStrategy: 'none', target: 'jsonSchema7' }) as Record<string, unknown>;
 delete jsonSchema.$schema;
 
 const CLINIC_WORDS = /\b(doctor|dr\.?|clinic|appointment|checkup|check-up|consult\w*|dermatolog\w*|cardiolog\w*|pediatric\w*|physician|symptom\w*)\b/i;

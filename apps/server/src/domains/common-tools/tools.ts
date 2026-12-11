@@ -14,7 +14,7 @@ function fieldProperties(domain: DomainDefinition) {
   for (const f of domain.fields) {
     const js = zodToJsonSchema(f.schema, {
       $refStrategy: 'none',
-      target: 'openApi3',
+      target: 'jsonSchema7',
       effectStrategy: 'input',
       pipeStrategy: 'input',
     }) as Record<string, unknown>;

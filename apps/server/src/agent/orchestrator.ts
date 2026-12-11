@@ -182,7 +182,10 @@ export class Orchestrator {
       return await finish(checked.reply, result.bookingRef);
     } catch (err) {
       if (err instanceof ConflictError) throw err;
-      if (err instanceof LLMUnavailableError) return finish(UNAVAILABLE_REPLY);
+      if (err instanceof LLMUnavailableError) {
+        logger.error({ err: err.message, sessionId: conv.sessionId }, 'LLM unavailable');
+        return finish(UNAVAILABLE_REPLY);
+      }
       logger.error({ err, sessionId: conv.sessionId }, 'Turn failed');
       return finish(FALLBACK_REPLY);
     }

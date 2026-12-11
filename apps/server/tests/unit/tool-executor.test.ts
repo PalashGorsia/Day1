@@ -48,3 +48,19 @@ describe('executeTool', () => {
     expect(JSON.parse(r.output).error.code).toBe('TOOL_NOT_ALLOWED');
   });
 });
+
+describe('tool JSON schemas', () => {
+  it('are valid for every domain (no boolean exclusiveMinimum, no $schema)', async () => {
+    const { toolsFor, toToolSpec } = await import('../../src/agent/core/tool-registry.js');
+    const { floristDomain } = await import('../../src/domains/florist/definition.js');
+    for (const d of [clinicDomain, floristDomain]) {
+      for (const stage of ['COLLECTING', 'AWAITING_CONFIRMATION'] as const) {
+        for (const t of toolsFor(stage, d)) {
+          const json = JSON.stringify(toToolSpec(t, d).parameters);
+          expect(json).not.toMatch(/"exclusiveM(in|ax)imum":(true|false)/);
+          expect(json).not.toContain('$schema');
+        }
+      }
+    }
+  });
+});
