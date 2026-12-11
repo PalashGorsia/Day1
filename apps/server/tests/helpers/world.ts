@@ -34,7 +34,7 @@ export async function createWorld() {
       new Orchestrator(provider, services, { model: 'test', routerModel: 'test-router', maxSteps: 6, tz: TZ }),
     async reset() {
       await Promise.all([BookingModel.deleteMany({}), ConversationModel.deleteMany({})]);
-      await seed(7);
+      await seed(7, { stock: 'catalog' });
     },
     close: () => db.close(),
   };

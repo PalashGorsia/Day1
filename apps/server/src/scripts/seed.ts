@@ -35,7 +35,12 @@ const addDays = (date: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-export async function seed(days = 14): Promise<void> {
+export interface SeedOptions {
+  /** 'plenty' (default) stocks 500 of everything for demos; 'catalog' keeps the small realistic numbers (used by tests). */
+  stock?: 'plenty' | 'catalog';
+}
+
+export async function seed(days = 14, opts: SeedOptions = {}): Promise<void> {
   const today = todayInTz(env.BUSINESS_TZ);
   await Promise.all([
     DoctorModel.deleteMany({}),
@@ -53,7 +58,8 @@ export async function seed(days = 14): Promise<void> {
     }
   }
   await SlotModel.insertMany(slots);
-  await ProductModel.insertMany(PRODUCTS);
+  const plenty = (opts.stock ?? 'plenty') === 'plenty';
+  await ProductModel.insertMany(PRODUCTS.map((p) => (plenty ? { ...p, stock: 500 } : p)));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

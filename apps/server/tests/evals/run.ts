@@ -41,7 +41,7 @@ async function main() {
   let passed = 0;
   for (const s of SCENARIOS) {
     await BookingModel.deleteMany({});
-    await seed(7);
+    await seed(7, { stock: 'catalog' });
     let sessionId: string | undefined;
     let last;
     const replies: string[] = [];

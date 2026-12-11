@@ -53,7 +53,7 @@ beforeAll(async () => {
 afterAll(async () => db.close());
 beforeEach(async () => {
   await BookingModel.deleteMany({});
-  await seed(5);
+  await seed(5, { stock: 'catalog' });
 });
 
 describe('clinic booking', () => {
