@@ -93,3 +93,10 @@ export function redactSlots(domain: DomainDefinition, slots: Slots): Slots {
   }
   return out;
 }
+
+/** Fingerprint of the availability-relevant values; if it changes, availability must be re-checked. */
+export function availabilityKeyOf(domain: DomainDefinition, slots: Slots): string {
+  return JSON.stringify(
+    domain.fields.filter((f) => f.affectsAvailability).map((f) => [f.key, slots[f.key] ?? null]),
+  );
+}

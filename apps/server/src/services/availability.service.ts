@@ -68,6 +68,17 @@ export class AvailabilityService {
     return out.slice(0, limit);
   }
 
+  async isClinicSlotOpen(opts: { specialty: string; date: string; time: string; doctorId?: string }) {
+    const filter: Record<string, unknown> = {
+      specialty: opts.specialty,
+      date: opts.date,
+      time: opts.time,
+      status: 'open',
+    };
+    if (opts.doctorId) filter.doctorId = opts.doctorId;
+    return (await SlotModel.exists(filter)) !== null;
+  }
+
   async listDoctors(specialty?: string) {
     const filter: Record<string, unknown> = { active: true };
     if (specialty) filter.specialty = specialty;

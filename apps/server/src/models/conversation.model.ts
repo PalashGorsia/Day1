@@ -25,6 +25,10 @@ const conversationSchema = new Schema(
     messages: { type: [messageSchema], default: [] },
     summary: { type: String, default: '' },
     bookingRefs: { type: [String], default: [] },
+    /** Number of user turns so far (1-based while a turn is running). */
+    turn: { type: Number, default: 0 },
+    /** Turn in which the confirmation summary was last shown; booking needs a later turn. */
+    confirmAskedTurn: { type: Number },
     version: { type: Number, default: 0 },
     expiresAt: { type: Date, default: () => new Date(Date.now() + 7 * 24 * 3600 * 1000) },
   },
@@ -51,6 +55,8 @@ export interface ConversationState {
   messages: ConversationMessage[];
   summary: string;
   bookingRefs: string[];
+  turn: number;
+  confirmAskedTurn?: number;
   version: number;
 }
 

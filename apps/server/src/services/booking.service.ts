@@ -223,6 +223,12 @@ export class BookingService {
     }
   }
 
+  /** True when the booking exists and its phone ends with the given last digits. */
+  async verifyOwnership(ref: string, phoneLast4: string): Promise<boolean> {
+    const b = await BookingModel.findOne({ ref: ref.toUpperCase() }).lean<BookingBase>();
+    return !!b && /^\d{4}$/.test(phoneLast4) && b.phone.endsWith(phoneLast4);
+  }
+
   async getStatus(ref?: string, phone?: string): Promise<BookingView[]> {
     const filter: Record<string, unknown> = {};
     if (ref) filter.ref = ref.toUpperCase();
