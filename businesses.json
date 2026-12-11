@@ -1,0 +1,143 @@
+{
+  "businesses": [
+    {
+      "id": "clinic",
+      "name": "Clinic",
+      "description": "Medical & dental clinic for viewing doctors, booking appointments (CLN-*), rescheduling, and cancelling.",
+      "adapter": "local",
+      "local_service": "clinic",
+      "keywords": [
+        "clinic", "doctor", "dr", "appointment", "dentist", "dental",
+        "pediatric", "pediatrics", "dermatology", "dermatologist",
+        "consultation", "checkup", "medical", "patient", "reschedule"
+      ],
+      "ref_prefix": "CLN",
+      "tools": [
+        {
+          "name": "clinic_list_doctors",
+          "action": "list_doctors",
+          "description": "List available doctors at the Clinic, optionally filtered by specialty.",
+          "parameters": {
+            "specialty": {"type": "string", "description": "Optional medical specialty filter"}
+          },
+          "required": []
+        },
+        {
+          "name": "clinic_book_appointment",
+          "action": "book_appointment",
+          "description": "Book a Clinic appointment for a patient on a given date (YYYY-MM-DD) and time (e.g., 10:00 AM).",
+          "parameters": {
+            "patient_name": {"type": "string", "description": "Full name of the patient", "prompt": "What is the patient's full name?"},
+            "appointment_date": {"type": "string", "description": "Appointment date in YYYY-MM-DD format", "prompt": "What date would you like (e.g., 2026-12-15 or tomorrow)?"},
+            "appointment_time": {"type": "string", "description": "Appointment time (e.g., 10:00 AM)", "prompt": "What time works best (e.g., 10:00 AM)?"},
+            "doctor_name": {"type": "string", "description": "Optional preferred doctor name"},
+            "specialty": {"type": "string", "description": "Optional medical specialty"},
+            "patient_phone": {"type": "string", "description": "Optional phone number"},
+            "reason": {"type": "string", "description": "Optional reason for visit"}
+          },
+          "required": ["patient_name", "appointment_date", "appointment_time"]
+        },
+        {
+          "name": "clinic_list_appointments",
+          "action": "list_appointments",
+          "description": "Look up existing Clinic appointments by patient name or booking reference (e.g., CLN-123456).",
+          "parameters": {
+            "patient_name": {"type": "string", "description": "Optional patient name"},
+            "booking_ref": {"type": "string", "description": "Optional booking reference (CLN-...)"}
+          },
+          "required": []
+        },
+        {
+          "name": "clinic_reschedule_appointment",
+          "action": "reschedule_appointment",
+          "description": "Reschedule an existing Clinic appointment by booking reference to a new date and time.",
+          "parameters": {
+            "booking_ref": {"type": "string", "description": "Booking reference (CLN-...)"},
+            "new_date": {"type": "string", "description": "New date in YYYY-MM-DD format"},
+            "new_time": {"type": "string", "description": "New time (e.g., 2:00 PM)"}
+          },
+          "required": ["booking_ref", "new_date", "new_time"]
+        },
+        {
+          "name": "clinic_cancel_appointment",
+          "action": "cancel_appointment",
+          "description": "Cancel an existing Clinic appointment using its booking reference (e.g., CLN-123456).",
+          "parameters": {
+            "booking_ref": {"type": "string", "description": "Booking reference (CLN-...)"}
+          },
+          "required": ["booking_ref"]
+        }
+      ]
+    },
+    {
+      "id": "flourished",
+      "name": "Flourished",
+      "description": "Flower business for browsing the flower catalog, placing delivery orders (FLR-*), updating delivery details, and cancelling orders.",
+      "adapter": "local",
+      "local_service": "flower",
+      "keywords": [
+        "flower", "flowers", "flourished", "bouquet", "rose", "roses",
+        "sunflower", "sunflowers", "peony", "peonies", "orchid", "meadow",
+        "arrangement", "deliver", "delivery", "gift", "order", "catalog"
+      ],
+      "ref_prefix": "FLR",
+      "tools": [
+        {
+          "name": "flower_list_catalog",
+          "action": "list_catalog",
+          "description": "List available flowers, bouquets, and arrangements from Flourished, optionally filtered by keyword.",
+          "parameters": {
+            "query": {"type": "string", "description": "Optional search keyword"}
+          },
+          "required": []
+        },
+        {
+          "name": "flower_place_order",
+          "action": "place_order",
+          "description": "Place a flower order with Flourished including item name, quantity, delivery address, and delivery date.",
+          "parameters": {
+            "customer_name": {"type": "string", "description": "Customer full name", "prompt": "What is your name for the order?"},
+            "item_name": {"type": "string", "description": "Name of flower item or bouquet", "prompt": "Which flower arrangement would you like?"},
+            "delivery_address": {"type": "string", "description": "Full delivery address", "prompt": "What is the delivery address?"},
+            "delivery_date": {"type": "string", "description": "Delivery date in YYYY-MM-DD format", "prompt": "What delivery date would you like (e.g., 2026-12-15 or tomorrow)?"},
+            "quantity": {"type": "integer", "description": "Quantity (default 1)"},
+            "customer_phone": {"type": "string", "description": "Optional phone number"},
+            "gift_message": {"type": "string", "description": "Optional gift card message"}
+          },
+          "required": ["customer_name", "item_name", "delivery_address", "delivery_date"]
+        },
+        {
+          "name": "flower_list_orders",
+          "action": "list_orders",
+          "description": "Look up existing Flourished flower orders by customer name or order reference (e.g., FLR-123456).",
+          "parameters": {
+            "customer_name": {"type": "string", "description": "Optional customer name"},
+            "order_ref": {"type": "string", "description": "Optional order reference (FLR-...)"}
+          },
+          "required": []
+        },
+        {
+          "name": "flower_update_order",
+          "action": "update_order",
+          "description": "Update delivery date, delivery address, or gift message for an existing Flourished order.",
+          "parameters": {
+            "order_ref": {"type": "string", "description": "Order reference (FLR-...)"},
+            "delivery_date": {"type": "string", "description": "Optional new delivery date"},
+            "delivery_address": {"type": "string", "description": "Optional new delivery address"},
+            "gift_message": {"type": "string", "description": "Optional updated gift message"}
+          },
+          "required": ["order_ref"]
+        },
+        {
+          "name": "flower_cancel_order",
+          "action": "cancel_order",
+          "description": "Cancel an existing Flourished flower order using its order reference (e.g., FLR-123456).",
+          "parameters": {
+            "order_ref": {"type": "string", "description": "Order reference (FLR-...)"}
+          },
+          "required": ["order_ref"]
+        }
+      ]
+    }
+  ]
+}

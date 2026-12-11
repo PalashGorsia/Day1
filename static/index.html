@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unified AI Agent — Clinic &amp; Flourished</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --clinic: #38bdf8;
+      --flower: #f472b6;
+      --accent: #6366f1;
+      --success: #34d399;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 14px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.clinic { color: var(--clinic); border-color: rgba(56, 189, 248, 0.4); }
+    .badge.flourished { color: var(--flower); border-color: rgba(244, 114, 182, 0.4); }
+    .badge.mode { color: var(--success); border-color: rgba(52, 211, 153, 0.4); }
+
+    .layout {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      padding: 16px 24px;
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; overflow: auto; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      line-height: 1.45;
+      font-size: 0.92rem;
+      white-space: pre-wrap;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-meta {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .quick-prompts {
+      padding: 8px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.35);
+    }
+    .chip {
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); }
+
+    .chat-input-row {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    button {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: hidden;
+    }
+    .dashboard .card { flex: 1; }
+    .list-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .item-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .status {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .status.confirmed, .status.rescheduled, .status.updated {
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--success);
+    }
+    .status.cancelled {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--danger);
+    }
+    .empty { color: var(--muted); font-size: 0.85rem; text-align: center; padding: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="brandBar">
+      <span>Unified AI Agent</span>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span id="modeBadge" class="badge mode">Checking mode...</span>
+      <button class="secondary" onclick="resetChat()">New Chat</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card">
+      <div class="card-header">
+        <span>Customer Assistant</span>
+        <span style="font-size:0.78rem; color:var(--muted);">Understands Clinic &amp; Flower workflows</span>
+      </div>
+      <div id="messages" class="chat-messages"></div>
+      <div class="quick-prompts">
+        <button class="chip" onclick="sendQuick('List available clinic doctors')">Clinic: List doctors</button>
+        <button class="chip" onclick="sendQuick('Book a clinic appointment for Alice Smith tomorrow at 10:00 AM with Dr. Sarah Jenkins')">Clinic: Book appointment</button>
+        <button class="chip" onclick="sendQuick('Show Flourished flower catalog')">Flourished: Show catalog</button>
+        <button class="chip" onclick="sendQuick('Order Crimson Rose Bouquet for Bob Lee, deliver to 42 Oak Street tomorrow')">Flourished: Place order</button>
+      </div>
+      <form class="chat-input-row" onsubmit="handleSubmit(event)">
+        <input id="chatInput" type="text" placeholder="Ask to book a clinic appointment or order flowers from Flourished..." autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="dashboard">
+      <section class="card">
+        <div class="card-header">
+          <span style="color:var(--clinic);">Clinic Appointments</span>
+          <button class="secondary" onclick="refreshDashboard()">Refresh</button>
+        </div>
+        <div id="clinicList" class="list-body"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span style="color:var(--flower);">Flourished Flower Orders</span>
+          <button class="secondary" onclick="refreshDashboard()">Refresh</button>
+        </div>
+        <div id="flowerList" class="list-body"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const sessionId = "web-" + Math.random().toString(36).slice(2, 10);
+    const messagesEl = document.getElementById("messages");
+    const chatInput = document.getElementById("chatInput");
+
+    function appendMessage(role, text, meta = null) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "msg " + role;
+      wrapper.textContent = text;
+
+      if (meta) {
+        const metaEl = document.createElement("div");
+        metaEl.className = "msg-meta";
+        const tools = (meta.tool_calls || []).map(t => t.tool).join(", ");
+        const fallback = meta.fallback_reason ? ` | Fallback: ${meta.fallback_reason}` : "";
+        metaEl.textContent = `Domain: ${meta.domain} | Mode: ${meta.mode}` + (tools ? ` | Tools: ${tools}` : "") + fallback;
+        wrapper.appendChild(metaEl);
+      }
+      messagesEl.appendChild(wrapper);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function loadHealth() {
+      const [healthRes, bizRes] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/businesses"),
+      ]);
+      const data = await healthRes.json();
+      const bizData = await bizRes.json();
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = data.mode === "gemini" ? `Gemini (${data.model})` : "Offline Mock Mode";
+
+      const brandBar = document.getElementById("brandBar");
+      brandBar.innerHTML = "<span>Unified AI Agent</span>";
+      for (const b of bizData.businesses || []) {
+        const tag = document.createElement("span");
+        tag.className = "badge " + (b.id === "clinic" ? "clinic" : b.id === "flourished" ? "flourished" : "");
+        tag.textContent = b.name;
+        brandBar.appendChild(tag);
+      }
+    }
+
+    async function refreshDashboard() {
+      const [clinicRes, flowerRes] = await Promise.all([
+        fetch("/api/clinic/appointments"),
+        fetch("/api/flowers/orders"),
+      ]);
+      const clinicData = await clinicRes.json();
+      const flowerData = await flowerRes.json();
+
+      const clinicList = document.getElementById("clinicList");
+      clinicList.innerHTML = "";
+      if (!clinicData.appointments.length) {
+        clinicList.innerHTML = '<div class="empty">No clinic appointments yet.</div>';
+      } else {
+        for (const a of clinicData.appointments) {
+          const el = document.createElement("div");
+          el.className = "item-card";
+          const top = document.createElement("div");
+          top.className = "item-top";
+          const title = document.createElement("span");
+          title.textContent = `${a.booking_ref} — ${a.patient_name}`;
+          const st = document.createElement("span");
+          st.className = `status ${a.status}`;
+          st.textContent = a.status;
+          top.append(title, st);
+
+          const details = document.createElement("div");
+          details.style.color = "var(--muted)";
+          details.textContent = `${a.doctor_name} (${a.specialty}) • ${a.appointment_date} at ${a.appointment_time}`;
+          el.append(top, details);
+          clinicList.appendChild(el);
+        }
+      }
+
+      const flowerList = document.getElementById("flowerList");
+      flowerList.innerHTML = "";
+      if (!flowerData.orders.length) {
+        flowerList.innerHTML = '<div class="empty">No Flourished flower orders yet.</div>';
+      } else {
+        for (const o of flowerData.orders) {
+          const el = document.createElement("div");
+          el.className = "item-card";
+          const top = document.createElement("div");
+          top.className = "item-top";
+          const title = document.createElement("span");
+          title.textContent = `${o.order_ref} — ${o.customer_name}`;
+          const st = document.createElement("span");
+          st.className = `status ${o.status}`;
+          st.textContent = o.status;
+          top.append(title, st);
+
+          const details = document.createElement("div");
+          details.style.color = "var(--muted)";
+          details.textContent = `${o.quantity}x ${o.item_name} ($${Number(o.total_price).toFixed(2)}) • ${o.delivery_date} → ${o.delivery_address}`;
+          el.append(top, details);
+          flowerList.appendChild(el);
+        }
+      }
+    }
+
+    async function sendMessage(text) {
+      if (!text.trim()) return;
+      appendMessage("user", text);
+      chatInput.value = "";
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId, message: text }),
+      });
+      const data = await res.json();
+      appendMessage("assistant", data.reply, data);
+      await refreshDashboard();
+    }
+
+    function handleSubmit(e) {
+      e.preventDefault();
+      sendMessage(chatInput.value);
+    }
+
+    function sendQuick(text) {
+      sendMessage(text);
+    }
+
+    async function resetChat() {
+      await fetch("/api/chat/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+      messagesEl.innerHTML = "";
+      appendMessage("assistant", "Hi! I'm your unified assistant for the Clinic and Flourished. How can I help you today?");
+    }
+
+    loadHealth();
+    refreshDashboard();
+    appendMessage("assistant", "Hi! I'm your unified assistant for the Clinic and Flourished. Ask me to book or manage a clinic appointment, or browse and order flowers!");
+  </script>
+</body>
+</html>
