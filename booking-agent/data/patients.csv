@@ -1,0 +1,31 @@
+patient_id,name,phone,email,dob,preferred_doctor,preferred_time,notes,created_at
+P001,Amit Sharma,9876500001,amit.sharma@example.com,1990-05-14,D01,evening,,2025-11-06T07:22:00
+P002,Lakshmi Khan,9876500002,lakshmi.khan@example.com,1984-11-11,D04,afternoon,Asthma,2025-02-06T07:22:00
+P003,Arjun Menon,9876500003,arjun.menon@example.com,1969-06-23,D04,morning,Hypertension,2026-09-01T07:22:00
+P004,Priya Kulkarni,9876500004,priya.kulkarni@example.com,2006-01-12,,afternoon,,2026-03-18T07:22:00
+P005,Gurpreet Rao,9876500005,gurpreet.rao@example.com,1953-11-08,D03,afternoon,Allergic to penicillin,2025-01-30T07:22:00
+P006,Meera Kulkarni,9876500006,meera.kulkarni@example.com,1955-06-26,,afternoon,,2026-04-11T07:22:00
+P007,Vikram Banerjee,9876500007,vikram.banerjee@example.com,2014-07-31,D05,,Diabetic,2025-01-30T07:22:00
+P008,Vikram Reddy,9876500008,vikram.reddy@example.com,1998-03-20,D08,morning,,2025-07-26T07:22:00
+P009,Kavya Khan,9876500009,kavya.khan@example.com,1984-08-05,D08,morning,Hypertension,2025-12-14T07:22:00
+P010,Gurpreet Menon,9876500010,gurpreet.menon@example.com,1955-12-01,,,Asthma,2025-12-23T07:22:00
+P011,Arjun Gupta,9876500011,arjun.gupta@example.com,1983-08-07,,morning,Diabetic,2024-11-06T07:22:00
+P012,Farhan Joshi,9876500012,farhan.joshi@example.com,1988-09-03,D08,evening,Allergic to penicillin,2025-01-22T07:22:00
+P013,Tanvi Das,9876500013,tanvi.das@example.com,1979-10-11,D01,morning,,2024-10-10T07:22:00
+P014,Manish Khan,9876500014,manish.khan@example.com,2016-03-13,D05,afternoon,Hypertension,2025-03-23T07:22:00
+P015,Sneha Kulkarni,9876500015,sneha.kulkarni@example.com,1981-02-27,D03,afternoon,,2026-06-23T07:22:00
+P016,Ritu Chopra,9876500016,ritu.chopra@example.com,1976-04-15,,,Asthma,2026-07-22T07:22:00
+P017,Nikhil Das,9876500017,nikhil.das@example.com,1999-01-31,,evening,Diabetic,2026-09-07T07:22:00
+P018,Rahul Verma,9876500018,rahul.verma@example.com,1984-06-09,D04,evening,Diabetic,2026-02-27T07:22:00
+P019,Priya Hegde,9876500019,priya.hegde@example.com,1973-12-19,D08,,Hypertension,2025-05-11T07:22:00
+P020,Sneha Hegde,9876500020,sneha.hegde@example.com,1960-08-13,D08,afternoon,,2026-01-15T07:22:00
+P021,Ananya Hegde,9876500021,ananya.hegde@example.com,2018-09-24,D05,evening,,2024-11-02T07:22:00
+P022,Vikram Khan,9876500022,vikram.khan@example.com,1952-08-17,D04,morning,Diabetic,2026-07-26T07:22:00
+P023,Neha Reddy,9876500023,neha.reddy@example.com,1953-02-12,D01,morning,,2025-10-25T07:22:00
+P024,Suresh Gupta,9876500024,suresh.gupta@example.com,1960-10-06,D04,,Diabetic,2025-12-15T07:22:00
+P025,Priya Banerjee,9876500025,priya.banerjee@example.com,1977-12-14,,afternoon,Asthma,2024-08-07T07:22:00
+P026,Manish Hegde,9876500026,manish.hegde@example.com,1989-08-20,,morning,Diabetic,2026-08-23T07:22:00
+P027,Ananya Singh,9876500027,ananya.singh@example.com,2003-04-13,,morning,,2025-01-05T07:22:00
+P028,Zoya Chopra,9876500028,zoya.chopra@example.com,2017-03-07,D05,morning,,2025-05-20T07:22:00
+P029,Lakshmi Kulkarni,9876500029,lakshmi.kulkarni@example.com,1953-02-22,D03,morning,Diabetic,2024-09-29T07:22:00
+P030,Zoya Khan,9876500030,zoya.khan@example.com,1962-01-08,,afternoon,Allergic to penicillin,2024-12-24T07:22:00

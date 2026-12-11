@@ -1,0 +1,11 @@
+bouquet_id,name,flowers_used,price,occasions,colors,prep_hours,description
+B01,Classic Red Romance,F01:12;F11:5,899,anniversary;love;valentine,red,2,A dozen red roses with baby's breath
+B02,Sunshine Birthday,F05:3;F04:6;F18:4,799,birthday;congratulations;get_well,yellow;orange,2,"Sunflowers, yellow roses and orange gerberas"
+B03,Pure Elegance,F02:10;F06:3;F20:4,1199,wedding;anniversary;sympathy,white,3,White roses and lilies with eucalyptus
+B04,Pink Delight,F03:10;F07:2;F11:4,999,birthday;mothers_day;thank_you,pink,2,Pink roses and pink lilies
+B05,Royal Orchid Box,F08:4;F20:3,1899,luxury;anniversary;congratulations,purple,4,Purple orchids in a keepsake box
+B06,Mom's Love,F13:8;F14:8;F11:3,699,mothers_day;thank_you;birthday,red;pink,1,Red and pink carnations
+B07,Peony Dream,F12:6;F03:6,2199,wedding;love;anniversary,pink,3,Lush pink peonies with pink roses
+B08,Get Well Soon,F16:8;F04:4;F20:3,649,get_well;sympathy,white;yellow,1,Chrysanthemums and yellow roses
+B09,Festive Marigold Garland,F17:40,499,festival;pooja,yellow,2,Hand-strung marigold garland
+B10,Grand Celebration,F01:10;F05:3;F15:2;F18:5,1599,congratulations;birthday;anniversary,red;yellow;blue,3,"Big mixed arrangement of roses, sunflowers, hydrangeas and gerberas"

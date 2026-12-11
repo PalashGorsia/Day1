@@ -1,0 +1,26 @@
+customer_id,name,phone,email,address,pincode,preferences,created_at
+C001,Amit Sharma,9876500001,amit.sharma@example.com,"12 MG Road, Bengaluru",560001,likes red roses,2026-02-14T07:22:00
+C002,Nikhil Patel,9876600002,nikhil.patel@example.com,"171 12th Main, Jayanagar, Bengaluru",560041,likes red roses,2025-10-15T07:22:00
+C003,Vikram Verma,9876600003,vikram.verma@example.com,"76 5th Cross, Yelahanka, Bengaluru",560064,,2025-09-27T07:22:00
+C004,Divya Singh,9876600004,divya.singh@example.com,"98 5th Cross, Electronic City, Bengaluru",560100,no lilies (cat at home),2025-04-28T07:22:00
+C005,Ritu Banerjee,9876600005,ritu.banerjee@example.com,"104 1st Main, Jayanagar, Bengaluru",560041,likes red roses,2026-02-11T07:22:00
+C006,Lakshmi Khan,9876500002,meera.chopra@example.com,"111 80 Feet Road, Indiranagar, Bengaluru",560038,prefers white flowers,2025-09-05T07:22:00
+C007,Swati Chopra,9876600007,swati.chopra@example.com,"173 5th Cross, HSR Layout, Bengaluru",560102,no lilies (cat at home),2025-08-04T07:22:00
+C008,Aisha Banerjee,9876600008,aisha.banerjee@example.com,"44 1st Main, Yelahanka, Bengaluru",560064,likes red roses,2025-06-22T07:22:00
+C009,Priya Nair,9876600009,priya.nair@example.com,"163 80 Feet Road, Electronic City, Bengaluru",560100,,2026-04-05T07:22:00
+C010,Deepak Gupta,9876600010,deepak.gupta@example.com,"80 5th Cross, Electronic City, Bengaluru",560100,pastel colours,2026-05-12T07:22:00
+C011,Swati Kulkarni,9876600011,swati.kulkarni@example.com,"7 1st Main, Koramangala, Bengaluru",560034,,2025-08-02T07:22:00
+C012,Rohan Iyer,9876600012,rohan.iyer@example.com,"197 1st Main, Whitefield, Bengaluru",560066,prefers white flowers,2025-10-03T07:22:00
+C013,Zoya Singh,9876600013,zoya.singh@example.com,"148 5th Cross, Electronic City, Bengaluru",560100,loves orchids,2025-11-03T07:22:00
+C014,Isha Chopra,9876600014,isha.chopra@example.com,"103 5th Cross, HSR Layout, Bengaluru",560102,,2025-01-29T07:22:00
+C015,Kavya Hegde,9876600015,kavya.hegde@example.com,"2 1st Main, Yelahanka, Bengaluru",560064,pastel colours,2025-09-22T07:22:00
+C016,Ananya Chopra,9876600016,ananya.chopra@example.com,"46 12th Main, Indiranagar, Bengaluru",560038,,2025-05-10T07:22:00
+C017,Deepak Patel,9876600017,deepak.patel@example.com,"32 12th Main, Indiranagar, Bengaluru",560038,,2025-08-13T07:22:00
+C018,Isha Kulkarni,9876600018,isha.kulkarni@example.com,"136 80 Feet Road, Electronic City, Bengaluru",560100,pastel colours,2025-09-04T07:22:00
+C019,Pooja Reddy,9876600019,pooja.reddy@example.com,"185 12th Main, Whitefield, Bengaluru",560066,pastel colours,2025-05-19T07:22:00
+C020,Arjun Iyer,9876600020,arjun.iyer@example.com,"41 12th Main, HSR Layout, Bengaluru",560102,prefers white flowers,2026-03-11T07:22:00
+C021,Aditya Khan,9876600021,aditya.khan@example.com,"164 80 Feet Road, Indiranagar, Bengaluru",560038,pastel colours,2025-06-16T07:22:00
+C022,Aisha Iyer,9876600022,aisha.iyer@example.com,"161 5th Cross, HSR Layout, Bengaluru",560102,likes red roses,2025-09-07T07:22:00
+C023,Aditya Verma,9876600023,aditya.verma@example.com,"183 80 Feet Road, Richmond Town, Bengaluru",560025,,2026-02-26T07:22:00
+C024,Suresh Singh,9876600024,suresh.singh@example.com,"82 1st Main, Basavanagudi, Bengaluru",560004,,2026-06-30T07:22:00
+C025,Meera Khan,9876600025,meera.khan@example.com,"99 5th Cross, Indiranagar, Bengaluru",560038,loves orchids,2026-04-26T07:22:00

@@ -1,0 +1,60 @@
+keyword,specialty,emergency
+chest pain,Emergency,yes
+difficulty breathing,Emergency,yes
+shortness of breath,Emergency,yes
+can't breathe,Emergency,yes
+cannot breathe,Emergency,yes
+unconscious,Emergency,yes
+fainted,Emergency,yes
+severe bleeding,Emergency,yes
+stroke,Emergency,yes
+slurred speech,Emergency,yes
+seizure,Emergency,yes
+suicidal,Emergency,yes
+overdose,Emergency,yes
+poisoning,Emergency,yes
+severe allergic,Emergency,yes
+fever,General Physician,no
+cold,General Physician,no
+cough,General Physician,no
+headache,General Physician,no
+body ache,General Physician,no
+fatigue,General Physician,no
+diabetes,General Physician,no
+sugar,General Physician,no
+blood pressure,General Physician,no
+check-up,General Physician,no
+checkup,General Physician,no
+health check,General Physician,no
+stomach,General Physician,no
+vomiting,General Physician,no
+diarrhea,General Physician,no
+palpitation,Cardiology,no
+cholesterol,Cardiology,no
+heart,Cardiology,no
+ecg,Cardiology,no
+rash,Dermatology,no
+acne,Dermatology,no
+itch,Dermatology,no
+hair fall,Dermatology,no
+eczema,Dermatology,no
+skin,Dermatology,no
+knee,Orthopedics,no
+back pain,Orthopedics,no
+fracture,Orthopedics,no
+joint,Orthopedics,no
+sprain,Orthopedics,no
+shoulder,Orthopedics,no
+child,Pediatrics,no
+baby,Pediatrics,no
+vaccination,Pediatrics,no
+ear pain,ENT,no
+earache,ENT,no
+sore throat,ENT,no
+sinus,ENT,no
+hearing,ENT,no
+tonsil,ENT,no
+period,Gynecology,no
+pregnan,Gynecology,no
+pcos,Gynecology,no
+menstrual,Gynecology,no

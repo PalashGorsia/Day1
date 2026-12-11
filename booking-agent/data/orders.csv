@@ -1,0 +1,26 @@
+order_id,customer_id,items,item_total,delivery_fee,total,delivery_type,delivery_date,delivery_slot,address,pincode,recipient_name,card_message,occasion,status,created_at
+O0001,C004,B01x1,899.0,0,899.0,pickup,2026-11-13,morning,Pickup at shop,,Divya Singh,"Happy anniversary, love!",anniversary,cancelled,2026-11-12T07:22:00
+O0002,C020,B08x1,649.0,89,738.0,delivery,2026-11-13,evening,"41 12th Main, HSR Layout, Bengaluru",560102,Arjun Iyer,Get well soon!,get_well,delivered,2026-11-10T07:22:00
+O0003,C001,B01x1,899.0,49,948.0,delivery,2026-11-16,evening,"12 MG Road, Bengaluru",560001,Amit Sharma,"Happy anniversary, love!",anniversary,delivered,2026-11-12T07:22:00
+O0004,C025,B03x1,1199.0,69,1268.0,delivery,2026-11-18,morning,"99 5th Cross, Indiranagar, Bengaluru",560038,Meera Khan,Congratulations to the couple!,wedding,cancelled,2026-11-16T07:22:00
+O0005,C021,B04x1,999.0,69,1068.0,delivery,2026-11-20,evening,"164 80 Feet Road, Indiranagar, Bengaluru",560038,Aditya Khan,Happy birthday!,birthday,delivered,2026-11-16T07:22:00
+O0006,C014,B05x1,1899.0,89,1988.0,delivery,2026-11-21,evening,"103 5th Cross, HSR Layout, Bengaluru",560102,Isha Chopra,"Happy anniversary, love!",anniversary,cancelled,2026-11-16T07:22:00
+O0007,C024,B02x1,799.0,79,878.0,delivery,2026-11-23,evening,"82 1st Main, Basavanagudi, Bengaluru",560004,Suresh Singh,Happy birthday!,birthday,delivered,2026-11-18T07:22:00
+O0008,C014,B10x1,1599.0,89,1688.0,delivery,2026-11-28,morning,"103 5th Cross, HSR Layout, Bengaluru",560102,Isha Chopra,Well done!,congratulations,delivered,2026-11-24T07:22:00
+O0009,C022,F01x12,480.0,89,569.0,delivery,2026-11-28,evening,"161 5th Cross, HSR Layout, Bengaluru",560102,Aisha Iyer,,,delivered,2026-11-25T07:22:00
+O0010,C013,B10x1,1599.0,149,1748.0,delivery,2026-11-30,afternoon,"148 5th Cross, Electronic City, Bengaluru",560100,Zoya Singh,Well done!,congratulations,delivered,2026-11-29T07:22:00
+O0011,C024,F05x6,360.0,79,439.0,delivery,2026-11-30,morning,"82 1st Main, Basavanagudi, Bengaluru",560004,Suresh Singh,,,delivered,2026-11-26T07:22:00
+O0012,C014,B04x1,999.0,89,1088.0,delivery,2026-12-01,afternoon,"103 5th Cross, HSR Layout, Bengaluru",560102,Isha Chopra,Happy birthday!,birthday,delivered,2026-11-28T07:22:00
+O0013,C018,B01x1,899.0,149,1048.0,delivery,2026-12-02,afternoon,"136 80 Feet Road, Electronic City, Bengaluru",560100,Isha Kulkarni,"Happy anniversary, love!",anniversary,delivered,2026-11-30T07:22:00
+O0014,C004,B10x1,1599.0,149,1748.0,delivery,2026-12-07,afternoon,"98 5th Cross, Electronic City, Bengaluru",560100,Divya Singh,Well done!,congratulations,delivered,2026-12-03T07:22:00
+O0015,C008,B10x1,1599.0,0,1599.0,pickup,2026-12-07,evening,Pickup at shop,,Aisha Banerjee,Well done!,congratulations,cancelled,2026-12-05T07:22:00
+O0016,C010,B05x1,1899.0,149,2048.0,delivery,2026-12-08,afternoon,"80 5th Cross, Electronic City, Bengaluru",560100,Deepak Gupta,"Happy anniversary, love!",anniversary,delivered,2026-12-05T07:22:00
+O0017,C022,B03x1,1199.0,89,1288.0,delivery,2026-12-08,morning,"161 5th Cross, HSR Layout, Bengaluru",560102,Aisha Iyer,Congratulations to the couple!,wedding,delivered,2026-12-05T07:22:00
+O0018,C016,F01x12,480.0,0,480.0,pickup,2026-12-08,morning,Pickup at shop,,Ananya Chopra,,,delivered,2026-12-05T07:22:00
+O0019,C008,B06x1,699.0,149,848.0,delivery,2026-12-10,morning,"44 1st Main, Yelahanka, Bengaluru",560064,Aisha Banerjee,"Love you, Mom",mothers_day,delivered,2026-12-07T07:22:00
+O0020,C013,B03x1,1199.0,149,1348.0,delivery,2026-12-10,evening,"148 5th Cross, Electronic City, Bengaluru",560100,Zoya Singh,Congratulations to the couple!,wedding,delivered,2026-12-05T07:22:00
+O0021,C025,F01x12,480.0,69,549.0,delivery,2026-12-15,morning,"99 5th Cross, Indiranagar, Bengaluru",560038,Meera Khan,,,confirmed,2026-12-08T07:22:00
+O0022,C025,B01x1,899.0,69,968.0,delivery,2026-12-15,afternoon,"99 5th Cross, Indiranagar, Bengaluru",560038,Meera Khan,"Happy anniversary, love!",anniversary,confirmed,2026-12-06T07:22:00
+O0023,C002,B10x1,1599.0,79,1678.0,delivery,2026-12-17,afternoon,"171 12th Main, Jayanagar, Bengaluru",560041,Nikhil Patel,Well done!,congratulations,confirmed,2026-12-10T07:22:00
+O0024,C011,F05x6,360.0,69,429.0,delivery,2026-12-17,afternoon,"7 1st Main, Koramangala, Bengaluru",560034,Swati Kulkarni,,,confirmed,2026-12-06T07:22:00
+O0025,C014,F01x12,480.0,89,569.0,delivery,2026-12-18,evening,"103 5th Cross, HSR Layout, Bengaluru",560102,Isha Chopra,,,confirmed,2026-12-09T07:22:00

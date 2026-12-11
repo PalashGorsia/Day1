@@ -1,0 +1,21 @@
+flower_id,name,color,price_per_stem,stock,occasion_tags
+F01,Red Rose,red,40,120,love;anniversary;valentine
+F02,White Rose,white,40,80,wedding;sympathy;anniversary
+F03,Pink Rose,pink,40,60,birthday;thank_you;love
+F04,Yellow Rose,yellow,35,50,friendship;birthday;get_well
+F05,Sunflower,yellow,60,30,birthday;get_well;congratulations
+F06,White Lily,white,90,25,sympathy;wedding;anniversary
+F07,Pink Lily,pink,90,18,birthday;mothers_day
+F08,Purple Orchid,purple,150,6,luxury;anniversary;congratulations
+F09,White Orchid,white,160,4,luxury;wedding;sympathy
+F10,Red Tulip,red,80,0,love;anniversary
+F11,Baby's Breath,white,15,200,filler
+F12,Pink Peony,pink,180,0,wedding;love
+F13,Red Carnation,red,25,100,mothers_day;love
+F14,Pink Carnation,pink,25,90,mothers_day;thank_you
+F15,Blue Hydrangea,blue,120,12,wedding;congratulations
+F16,White Chrysanthemum,white,30,70,sympathy;get_well
+F17,Yellow Marigold,yellow,10,300,festival;pooja
+F18,Orange Gerbera,orange,30,80,birthday;congratulations;get_well
+F19,Purple Lavender,purple,50,40,thank_you;relax
+F20,Eucalyptus,green,20,150,filler

@@ -1,0 +1,9 @@
+doctor_id,name,specialty,working_days,start_time,end_time,slot_minutes,fee,languages,rating
+D01,Dr. Anjali Mehta,General Physician,Mon;Tue;Wed;Thu;Fri;Sat,09:00,13:00,15,500,English;Hindi,4.7
+D02,Dr. Rajesh Iyer,Cardiology,Mon;Wed;Fri,10:00,16:00,30,1200,English;Tamil,4.8
+D03,Dr. Sneha Kapoor,Dermatology,Mon;Tue;Thu;Sat,11:00,18:00,20,900,English;Hindi,4.6
+D04,Dr. Vikram Rao,Orthopedics,Mon;Tue;Thu;Fri,09:00,14:00,30,1000,English;Kannada;Telugu,4.5
+D05,Dr. Priya Nair,Pediatrics,Mon;Tue;Wed;Thu;Fri;Sat,09:00,15:00,20,700,English;Malayalam,4.9
+D06,Dr. Arjun Singh,ENT,Wed;Thu;Fri;Sat,14:00,19:00,20,800,English;Hindi;Punjabi,4.4
+D07,Dr. Kavita Joshi,Gynecology,Mon;Tue;Wed;Fri,10:00,17:00,30,1100,English;Marathi;Hindi,4.8
+D08,Dr. Sameer Khan,General Physician,Mon;Tue;Wed;Thu;Fri,15:00,20:00,15,500,English;Hindi;Urdu,4.6
