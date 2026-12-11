@@ -1,0 +1,131 @@
+import { z } from 'zod';
+import type { DomainDefinition, Slots } from '../types.js';
+import { isoDateSchema, nameSchema, notInPast, phoneSchema, timeSchema } from '../common.js';
+
+export const SPECIALTIES = [
+  'general_physician',
+  'dermatology',
+  'pediatrics',
+  'cardiology',
+  'orthopedics',
+  'gynecology',
+  'ent',
+] as const;
+
+export const clinicDomain: DomainDefinition = {
+  id: 'clinic',
+  version: '1.0.0',
+  description: 'Book a doctor appointment at the clinic.',
+  examples: [
+    'I need to see a doctor tomorrow',
+    'Book an appointment with a dermatologist',
+    'My child has fever, can I get a slot this evening?',
+  ],
+  policies: [
+    'Never give medical advice, diagnoses or medication suggestions.',
+    'If the user describes an emergency (chest pain, difficulty breathing, severe bleeding, unconsciousness), stop booking and tell them to call local emergency services immediately.',
+    'Only offer appointment slots returned by the availability tool; never invent times.',
+  ],
+  fields: [
+    {
+      key: 'reasonForVisit',
+      label: 'Reason for visit',
+      schema: z.string().trim().min(3).max(300),
+      required: true,
+      ask: 'What is the reason for the visit?',
+      priority: 1,
+    },
+    {
+      key: 'specialty',
+      label: 'Specialty',
+      schema: z.enum(SPECIALTIES),
+      required: true,
+      ask: 'Which kind of doctor would you like to see?',
+      priority: 2,
+      affectsAvailability: true,
+    },
+    {
+      key: 'preferredDate',
+      label: 'Preferred date',
+      schema: isoDateSchema,
+      check: notInPast,
+      required: true,
+      ask: 'Which date works for you?',
+      priority: 3,
+      group: 'when',
+      affectsAvailability: true,
+    },
+    {
+      key: 'preferredTime',
+      label: 'Preferred time',
+      schema: timeSchema,
+      required: true,
+      ask: 'What time of day do you prefer?',
+      priority: 3.1,
+      group: 'when',
+      affectsAvailability: true,
+    },
+    {
+      key: 'patientName',
+      label: 'Patient name',
+      schema: nameSchema,
+      required: true,
+      ask: "What is the patient's full name?",
+      priority: 4,
+      group: 'contact',
+    },
+    {
+      key: 'phone',
+      label: 'Phone number',
+      schema: phoneSchema,
+      required: true,
+      ask: 'What phone number can we reach you on?',
+      priority: 4.1,
+      group: 'contact',
+      sensitive: true,
+    },
+    {
+      key: 'patientType',
+      label: 'New or returning patient',
+      schema: z.enum(['new', 'returning']),
+      required: true,
+      ask: 'Is this a new or returning patient?',
+      priority: 5,
+    },
+    {
+      key: 'doctorId',
+      label: 'Preferred doctor',
+      schema: z.string().min(1),
+      required: false,
+      ask: 'Do you prefer a specific doctor?',
+      priority: 6,
+      affectsAvailability: true,
+    },
+    {
+      key: 'email',
+      label: 'Email',
+      schema: z.string().email(),
+      required: false,
+      ask: 'Would you like a confirmation by email?',
+      priority: 7,
+      sensitive: true,
+    },
+    {
+      key: 'age',
+      label: 'Patient age',
+      schema: z.coerce.number().int().min(0).max(120),
+      required: false,
+      ask: 'How old is the patient?',
+      priority: 8,
+    },
+  ],
+  summarize(s: Slots) {
+    return [
+      `Clinic appointment for ${s.patientName}`,
+      `Specialty: ${String(s.specialty ?? '').replace('_', ' ')}`,
+      `When: ${s.preferredDate} at ${s.preferredTime}`,
+      `Reason: ${s.reasonForVisit}`,
+      `Patient: ${s.patientType}`,
+    ].join('\n');
+  },
+};
