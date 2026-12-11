@@ -35,7 +35,7 @@ _load_dotenv()
 PRESETS = {
     # name: (base_url, default model, needs key)
     "ollama":     ("http://localhost:11434/v1", "qwen2.5:7b", False),
-    "groq":       ("https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", True),
+    "groq":       ("https://api.groq.com/openai/v1", "openai/gpt-oss-120b", True),
     "gemini":     ("https://generativelanguage.googleapis.com/v1beta/openai/", "gemini-2.5-flash", True),
     "openrouter": ("https://openrouter.ai/api/v1", "", True),
 }

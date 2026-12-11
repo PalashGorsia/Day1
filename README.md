@@ -30,7 +30,7 @@ Set `LLM_PROVIDER` (and `LLM_API_KEY` / `LLM_MODEL` where needed) before startin
 |---|---|---|
 | `claude` (default) | paid | `ant auth login` or `ANTHROPIC_API_KEY` |
 | `ollama` | free, runs on this machine | install Ollama, `ollama pull qwen2.5:7b`, then `LLM_PROVIDER=ollama`. CPU-only is slow |
-| `groq` | free tier | key from console.groq.com → `LLM_PROVIDER=groq LLM_API_KEY=...` (default model `llama-3.3-70b-versatile`) |
+| `groq` | free tier | key from console.groq.com → `LLM_PROVIDER=groq LLM_API_KEY=...` (default model `openai/gpt-oss-120b`) |
 | `gemini` | free tier | key from aistudio.google.com → `LLM_PROVIDER=gemini LLM_API_KEY=...` (default `gemini-2.5-flash`) |
 | `openrouter` | some free models | `LLM_PROVIDER=openrouter LLM_API_KEY=... LLM_MODEL=<a model id ending in :free>` |
 | `openai-compatible` | any | `LLM_BASE_URL=... LLM_MODEL=...` (and `LLM_API_KEY` if needed) |
