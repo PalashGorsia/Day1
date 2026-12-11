@@ -1,0 +1,61 @@
+{
+  "domain": "clinic",
+  "name": "Clinic Appointment Booking Playbook",
+  "description": "Governs interactive appointment booking inside a medical clinic runtime or when clinic intent is detected.",
+  "runtime_environments": ["clinic", "auto"],
+  "required_slots": [
+    {
+      "name": "patient_name",
+      "label": "Patient Full Name",
+      "prompt": "May I have the patient's full name?",
+      "type": "string",
+      "min_length": 2
+    },
+    {
+      "name": "patient_phone",
+      "label": "Contact Phone Number",
+      "prompt": "What phone number can the clinic reach you at?",
+      "type": "phone",
+      "min_digits": 7
+    },
+    {
+      "name": "doctor_name",
+      "label": "Doctor or Specialty",
+      "prompt": "Which doctor or specialty would you like to book (e.g., Dr. Ananya Sharma - General Physician, Dr. Rohan Mehta - Dermatologist, Dr. Priya Nair - Pediatrician, Dr. Vikram Patel - Cardiologist)?",
+      "type": "string"
+    },
+    {
+      "name": "date",
+      "label": "Appointment Date",
+      "prompt": "What date would you prefer (e.g., today, tomorrow, or YYYY-MM-DD)?",
+      "type": "date",
+      "allow_past": false
+    },
+    {
+      "name": "time_slot",
+      "label": "Time Slot",
+      "prompt": "Which available time slot works best for you (e.g., 09:00, 10:30, 12:00, 14:30, 16:00)?",
+      "type": "time"
+    },
+    {
+      "name": "reason",
+      "label": "Visit Reason",
+      "prompt": "Briefly, what is the reason for your visit (e.g., fever, skin rash, routine checkup)?",
+      "type": "string",
+      "min_length": 2
+    }
+  ],
+  "steps": [
+    "1. Confirm runtime environment permits clinic bookings (clinic or auto).",
+    "2. Identify doctor/specialty preference; call list_doctors and get_available_slots to ground available times.",
+    "3. Check required slots; ask concise follow-up questions for any missing information.",
+    "4. Validate phone format, non-past date, valid doctor, and slot availability before booking.",
+    "5. If validation fails or the requested slot is already booked, enter the retry loop: explain the conflict and propose open slots from the backend.",
+    "6. Call book_appointment, verify the persisted appointment record in the database, and share the confirmation ID."
+  ],
+  "validation_rules": {
+    "max_retry_loops": 5,
+    "require_slot_available": true,
+    "prevent_past_dates": true
+  }
+}

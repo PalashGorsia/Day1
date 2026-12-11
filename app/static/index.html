@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Booking Assistant — Clinic &amp; Florist</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Smart Booking Assistant</h1>
+        <p class="subtitle">Unified AI concierge for Clinic Appointments &amp; Florist Orders</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <span id="intent-badge" class="intent-badge neutral">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="intent-badge-text">Auto-Detecting Intent</span>
+      </span>
+
+      <button type="button" id="theme-toggle-btn" class="btn btn-icon" aria-label="Toggle color theme" title="Toggle light/dark theme">
+        <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+
+      <button type="button" id="new-session-btn" class="btn btn-secondary">New Chat</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="chat-panel" aria-label="Unified Assistant Chat">
+      <div class="quick-prompts" aria-label="Quick prompts">
+        <span class="quick-label">Quick try</span>
+        <button type="button" class="chip" data-prompt="I want to book an order">Ambiguous: "book an order"</button>
+        <button type="button" class="chip" data-prompt="Find a dermatologist tomorrow">Search clinic slots</button>
+        <button type="button" class="chip" data-prompt="Show available flowers">Browse flowers</button>
+        <button type="button" class="chip" data-prompt="Book Dr. Ananya Sharma tomorrow at 10:30 for Rahul Verma, phone 9876543210, reason: fever">Test slot conflict loop</button>
+        <button type="button" class="chip" data-prompt="Order 2 Red Roses Bouquet">Order flowers</button>
+      </div>
+
+      <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
+
+      <form id="chat-form" class="chat-input-bar">
+        <label class="sr-only" for="chat-input">Ask to search or book clinic appointments or flower orders</label>
+        <div class="input-wrapper">
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Describe what you need — e.g. 'Find a dermatologist tomorrow' or 'Order 2 red roses'..."
+            autocomplete="off"
+            required
+          />
+        </div>
+        <button type="submit" id="send-btn" class="btn btn-primary">
+          <span id="send-btn-text">Send</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <aside class="context-panel" aria-label="Relevant Results and Progress">
+      <div class="card progress-card">
+        <div class="card-header">
+          <h2 id="progress-title">Request Progress</h2>
+          <span id="provider-pill" class="mini-pill">Gemini Ready</span>
+        </div>
+        <div id="progress-bar-wrap" class="progress-bar-wrap" hidden>
+          <div class="progress-bar-track">
+            <div id="progress-bar-fill" class="progress-bar-fill" style="width: 0%"></div>
+          </div>
+          <span id="progress-bar-label" class="progress-bar-label">0/0</span>
+        </div>
+        <div id="progress-slots" class="slot-list empty-note">
+          Start chatting to see detected intent and collected booking details.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 id="results-title">Available Services</h2>
+          <span id="results-scope-pill" class="mini-pill">Unified</span>
+        </div>
+        <div id="relevant-results" class="results-area"></div>
+      </div>
+
+      <div class="card" id="bookings-card">
+        <div class="card-header">
+          <h2 id="bookings-title">Recent Bookings &amp; Orders</h2>
+        </div>
+        <div id="relevant-bookings" class="bookings-area"></div>
+      </div>
+
+      <details class="card trace-details">
+        <summary>
+          <span>Playbook &amp; Tool Activity</span>
+          <span class="summary-hint">Developer view</span>
+        </summary>
+        <div id="insp-playbook" class="playbook-box empty-note">No playbook loaded yet.</div>
+        <div id="insp-trace" class="trace-list empty-note">Send a message to inspect tool &amp; validation steps.</div>
+      </details>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

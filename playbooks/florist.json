@@ -1,0 +1,70 @@
+{
+  "domain": "florist",
+  "name": "Florist (Flourished) Order Booking Playbook",
+  "description": "Governs interactive flower order booking inside a florist runtime or when flower-order intent is detected.",
+  "runtime_environments": ["florist", "auto"],
+  "required_slots": [
+    {
+      "name": "customer_name",
+      "label": "Customer Name",
+      "prompt": "May I have your full name for the flower order?",
+      "type": "string",
+      "min_length": 2
+    },
+    {
+      "name": "customer_phone",
+      "label": "Contact Phone Number",
+      "prompt": "What phone number should we use for delivery updates?",
+      "type": "phone",
+      "min_digits": 7
+    },
+    {
+      "name": "flower_item",
+      "label": "Flower Bouquet / Arrangement",
+      "prompt": "Which floral arrangement would you like to order (e.g., Red Roses Bouquet, White Lilies Arrangement, Sunflowers & Daisies Mix, Orchid Elegance Vase, Pastel Tulip Bundle)?",
+      "type": "string"
+    },
+    {
+      "name": "quantity",
+      "label": "Quantity",
+      "prompt": "How many bouquets/arrangements would you like?",
+      "type": "integer",
+      "min_value": 1
+    },
+    {
+      "name": "delivery_date",
+      "label": "Delivery Date",
+      "prompt": "On which date should we deliver the flowers (e.g., today, tomorrow, or YYYY-MM-DD)?",
+      "type": "date",
+      "allow_past": false
+    },
+    {
+      "name": "delivery_address",
+      "label": "Delivery Address",
+      "prompt": "What is the full delivery address?",
+      "type": "string",
+      "min_length": 5
+    }
+  ],
+  "optional_slots": [
+    {
+      "name": "card_message",
+      "label": "Gift Card Message",
+      "prompt": "Would you like to include a gift card message?",
+      "type": "string"
+    }
+  ],
+  "steps": [
+    "1. Confirm runtime environment permits florist orders (florist or auto).",
+    "2. Call list_flowers and check_inventory to verify catalog items, pricing, and live stock.",
+    "3. Check required slots; ask concise follow-up questions for any missing details.",
+    "4. Validate phone format, non-past delivery date, positive integer quantity, and sufficient stock.",
+    "5. If stock is insufficient or item is unavailable, enter the retry loop: inform the user of current stock and suggest available quantities or alternatives.",
+    "6. Call create_flower_order, verify the persisted order and updated stock in the database, and return the order ID and total price."
+  ],
+  "validation_rules": {
+    "max_retry_loops": 5,
+    "require_sufficient_stock": true,
+    "prevent_past_dates": true
+  }
+}
