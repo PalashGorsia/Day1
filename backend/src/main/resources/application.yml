@@ -1,0 +1,67 @@
+server:
+  port: ${SERVER_PORT:8081}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: ai-agent-platform
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/aiagent}
+    username: ${DB_USERNAME:aiagent}
+    password: ${DB_PASSWORD:aiagent}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  security:
+    jwt-secret: ${JWT_SECRET:}
+    jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:1440}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  seed:
+    enabled: ${SEED_DATA:true}
+  uploads:
+    dir: ${UPLOADS_DIR:uploads}
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      model: ${OPENAI_MODEL:gpt-4o-mini}
+      temperature: ${OPENAI_TEMPERATURE:0.3}
+      timeout-seconds: ${OPENAI_TIMEOUT_SECONDS:60}
+      # When true, any model without the ":free" suffix is refused before a request is sent.
+      free-models-only: ${OPENAI_FREE_MODELS_ONLY:false}
+    max-tool-iterations: ${AI_MAX_TOOL_ITERATIONS:8}
+    history-window: ${AI_HISTORY_WINDOW:40}
+    timezone: ${APP_TIMEZONE:UTC}
+  clinic:
+    name: ${CLINIC_NAME:CityCare Clinic}
+    booking-window-days: 60
+  florist:
+    name: ${SHOP_NAME:Bloom & Petal Florist}
+    delivery-fee: ${FLORIST_DELIVERY_FEE:7.99}
+    free-delivery-threshold: ${FLORIST_FREE_DELIVERY_THRESHOLD:75.00}
+    max-delivery-days-ahead: 30
+    cancellation-cutoff-hours: 24
+    currency: ${FLORIST_CURRENCY:USD}

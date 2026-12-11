@@ -1,0 +1,13 @@
+app:
+  security:
+    jwt-secret: test-secret-test-secret-test-secret-test-secret-0123456789
+  seed:
+    enabled: false
+  ai:
+    openai:
+      api-key: ""
+    timezone: UTC
+logging:
+  level:
+    org.testcontainers: WARN
+    com.github.dockerjava: WARN
