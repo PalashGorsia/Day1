@@ -17,6 +17,21 @@ import json
 import os
 from dataclasses import dataclass, field
 
+def _load_dotenv() -> None:
+    """Read KEY=VALUE lines from .env next to this file. Real environment variables win."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
+
 PRESETS = {
     # name: (base_url, default model, needs key)
     "ollama":     ("http://localhost:11434/v1", "qwen2.5:7b", False),
