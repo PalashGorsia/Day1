@@ -1,0 +1,26 @@
+# Environment files (keep templates like .env.example tracked)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Local runtime SQLite databases and scratch data
+*.db
+*.sqlite
+*.sqlite3
+Dec_11/data/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

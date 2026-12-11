@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Care &amp; Bloom — Clinic &amp; Flower Booking AI Agent</title>
+  <style>
+    :root {
+      --bg: #f6f5f0;
+      --sidebar-bg: #141b26;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #243349;
+      --sidebar-text: #cbd5e1;
+      --sidebar-muted: #64748b;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --clinic: #0f766e;
+      --clinic-soft: #ecfdf5;
+      --clinic-border: #a7f3d0;
+      --florist: #be185d;
+      --florist-soft: #fdf2f8;
+      --florist-border: #fbcfe8;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 264px 1fr;
+      height: 100vh;
+    }
+
+    /* Sidebar Navigation */
+    .sidebar {
+      background: var(--sidebar-bg);
+      color: var(--sidebar-text);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #1e293b;
+      padding: 18px 14px;
+      min-height: 0;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 8px 18px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f766e 0%, #be185d 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .nav-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding-top: 16px;
+    }
+
+    .nav-section-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sidebar-muted);
+      padding: 0 10px 8px 10px;
+      margin-top: 8px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--sidebar-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 4px;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--sidebar-hover);
+      color: #ffffff;
+    }
+
+    .nav-item.active {
+      background: var(--sidebar-active);
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 #38bdf8;
+    }
+
+    .nav-item.active[data-view="chat-clinic"] {
+      box-shadow: inset 3px 0 0 #10b981;
+    }
+
+    .nav-item.active[data-view="chat-florist"] {
+      box-shadow: inset 3px 0 0 #f472b6;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-ico {
+      width: 20px;
+      text-align: center;
+      font-size: 15px;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.18);
+      color: #e2e8f0;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .model-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      flex-shrink: 0;
+    }
+
+    .sidebar-new-btn {
+      width: 100%;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .sidebar-new-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-toggle {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+
+    .page-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .topbar-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .topbar-btn:hover {
+      background: #eef2f7;
+    }
+
+    /* Views */
+    .view-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 22px;
+      overflow: hidden;
+    }
+
+    .view-section {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      gap: 12px;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+
+    /* Quick Catalog Strip inside Clinic / Flower Views */
+    .strip-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .quick-item {
+      min-width: 205px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .quick-item-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .quick-item-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .quick-item-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .pill-btn {
+      border: none;
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: #ffffff;
+    }
+
+    .pill-btn.clinic { background: var(--clinic); }
+    .pill-btn.florist { background: var(--florist); }
+
+    /* Chat Surface */
+    .chat-box {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .starter-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #fafafa;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .starter-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .starter-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .starter-chip:hover {
+      background: var(--surface-soft);
+      border-color: #94a3b8;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .msg {
+      max-width: 78%;
+      padding: 13px 16px;
+      border-radius: 15px;
+      font-size: 14px;
+      line-height: 1.55;
+      word-wrap: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #1e293b;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.agent {
+      align-self: flex-start;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.agent.domain-clinic {
+      background: var(--clinic-soft);
+      border-color: var(--clinic-border);
+    }
+
+    .msg.agent.domain-florist {
+      background: var(--florist-soft);
+      border-color: var(--florist-border);
+    }
+
+    .msg-tag {
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .msg.agent.domain-clinic .msg-tag { color: var(--clinic); }
+    .msg.agent.domain-florist .msg-tag { color: var(--florist); }
+
+    .msg code {
+      background: rgba(15, 23, 42, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+    }
+
+    .msg ul { margin: 6px 0; padding-left: 18px; }
+    .msg li { margin: 3px 0; }
+
+    .confirm-card {
+      margin-top: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .confirm-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .code-tag {
+      background: #f1f5f9;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+
+    .confirm-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px 12px;
+      font-size: 12.5px;
+    }
+
+    .confirm-grid div span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .composer {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      background: #ffffff;
+      display: flex;
+      gap: 10px;
+    }
+
+    .composer input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .composer input:focus {
+      border-color: var(--clinic);
+      background: #ffffff;
+    }
+
+    .send-btn {
+      border: none;
+      background: var(--clinic);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 12px 22px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Bookings View */
+    .scroll-panel {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .two-col-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .two-col-cards { grid-template-columns: 1fr; }
+    }
+
+    .card-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .record-row {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      background: var(--surface-soft);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .status-ok { background: #ecfdf5; color: #047857; }
+    .status-bad { background: #fef2f2; color: #b91c1c; }
+
+    .cancel-btn {
+      border: 1px solid #fecaca;
+      background: #fff5f5;
+      color: #b91c1c;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .cancel-btn:hover { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+
+    @media (max-width: 860px) {
+      .app-shell { grid-template-columns: 1fr; }
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        bottom: 0;
+        width: 264px;
+        z-index: 40;
+        transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .menu-toggle { display: inline-block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">&#129658;&#127801;</div>
+        <div>
+          <div class="brand-name">Care &amp; Bloom</div>
+          <div class="brand-sub">Clinic &amp; Flower AI</div>
+        </div>
+      </div>
+
+      <div class="nav-scroll">
+        <div class="nav-section-label">Booking Agent</div>
+        <button class="nav-item active" data-view="chat-auto">
+          <span class="nav-left"><span class="nav-ico">&#128172;</span> AI Assistant</span>
+        </button>
+        <button class="nav-item" data-view="chat-clinic">
+          <span class="nav-left"><span class="nav-ico">&#129658;</span> Clinic Booking</span>
+        </button>
+        <button class="nav-item" data-view="chat-florist">
+          <span class="nav-left"><span class="nav-ico">&#127801;</span> Flower Orders</span>
+        </button>
+
+        <div class="nav-section-label">Records</div>
+        <button class="nav-item" data-view="bookings">
+          <span class="nav-left"><span class="nav-ico">&#128203;</span> My Bookings</span>
+          <span class="nav-badge" id="bookingsCount">0</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="model-badge" id="modelBadge">
+          <span class="pulse-dot" id="modelDot"></span>
+          <span id="modelLabel">AI Ready</span>
+        </div>
+        <button class="sidebar-new-btn" id="sidebarNewChatBtn">+ New Chat</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menuToggleBtn">&#9776;</button>
+          <div>
+            <h1 class="page-title" id="pageTitle">AI Booking Assistant</h1>
+            <div class="page-sub" id="pageSub">Book clinic doctor appointments or order fresh flowers interactively</div>
+          </div>
+        </div>
+        <button class="topbar-btn" id="topNewChatBtn">New Chat</button>
+      </header>
+
+      <div class="view-container">
+        <!-- Unified Chat View (powers AI Assistant, Clinic Booking, and Flower Orders) -->
+        <section class="view-section active" id="chatView">
+          <div class="strip-card" id="quickCatalogStrip" style="display:none;"></div>
+
+          <div class="chat-box">
+            <div class="starter-bar" id="starterBar">
+              <span class="starter-label">Try:</span>
+              <button class="starter-chip" data-msg="I want to book a clinic appointment tomorrow">Book Clinic Visit</button>
+              <button class="starter-chip" data-msg="I want to order fresh flowers for delivery tomorrow">Order Flowers</button>
+              <button class="starter-chip" data-msg="I want to book for tomorrow at 10am">Book Tomorrow 10am</button>
+              <button class="starter-chip" data-msg="Show my appointments and flower orders">My Bookings</button>
+            </div>
+
+            <div class="messages" id="messages"></div>
+
+            <form class="composer" id="chatForm">
+              <input
+                id="msgInput"
+                type="text"
+                placeholder="Ask anything, or book a clinic appointment or flower order..."
+                autocomplete="off"
+              />
+              <button type="submit" class="send-btn" id="sendBtn">Send</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- My Bookings View -->
+        <section class="view-section" id="bookingsView">
+          <div class="scroll-panel">
+            <div class="two-col-cards">
+              <div class="card-panel">
+                <div class="card-head">
+                  <h2>&#129658; Clinic Appointments</h2>
+                  <button class="pill-btn clinic" id="goBookClinicBtn">+ Book Clinic</button>
+                </div>
+                <div id="appointmentsList"></div>
+              </div>
+              <div class="card-panel">
+                <div class="card-head">
+                  <h2>&#127801; Flower Orders</h2>
+                  <button class="pill-btn florist" id="goOrderFlowerBtn">+ Order Flowers</button>
+                </div>
+                <div id="ordersList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sessionId = "sb-" + Math.random().toString(36).slice(2, 10);
+    let currentView = "chat-auto";
+    let currentEnv = "auto";
+    let isSending = false;
+    let latestSnapshot = null;
+    let configuredGeminiModel = null;
+
+    const messagesEl = document.getElementById("messages");
+    const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const sidebar = document.getElementById("sidebar");
+
+    const VIEW_META = {
+      "chat-auto": {
+        title: "AI Booking Assistant",
+        sub: "Ask anything, or book clinic doctor appointments and fresh flower orders",
+        env: "auto",
+      },
+      "chat-clinic": {
+        title: "Clinic Appointment Booking",
+        sub: "Pick a doctor below or chat to schedule a consultation slot",
+        env: "clinic",
+      },
+      "chat-florist": {
+        title: "Flower Shop Orders",
+        sub: "Browse live bouquet inventory below or chat to place a flower delivery order",
+        env: "florist",
+      },
+      "bookings": {
+        title: "My Bookings & Orders",
+        sub: "Manage confirmed clinic appointments and flower delivery orders",
+      },
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function renderMarkdown(text) {
+      const lines = escapeHtml(text).split("\n");
+      let html = "";
+      let inList = false;
+      for (const rawLine of lines) {
+        const isBullet = rawLine.startsWith("- ") || rawLine.startsWith("* ");
+        let content = isBullet ? rawLine.slice(2) : rawLine;
+        content = content
+          .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\*([^*]+?)\*/g, "<em>$1</em>")
+          .replace(/`([^`]+)`/g, "<code>$1</code>");
+        if (isBullet) {
+          if (!inList) { html += "<ul>"; inList = true; }
+          html += `<li>${content}</li>`;
+        } else {
+          if (inList) { html += "</ul>"; inList = false; }
+          html += content.trim() === "" ? "<br/>" : `<div>${content}</div>`;
+        }
+      }
+      if (inList) html += "</ul>";
+      return html;
+    }
+
+    function renderConfirmationCard(res, domain) {
+      if (!res || res.status !== "confirmed") return "";
+      if (domain === "clinic" || res.confirmation_code) {
+        return `
+          <div class="confirm-card">
+            <div class="confirm-header">
+              <span style="color:var(--clinic);">&#10004; Appointment Confirmed</span>
+              <span class="code-tag">${escapeHtml(res.confirmation_code)}</span>
+            </div>
+            <div class="confirm-grid">
+              <div><span>Doctor</span>${escapeHtml(res.doctor_name)}</div>
+              <div><span>Specialty</span>${escapeHtml(res.specialty)}</div>
+              <div><span>Date &amp; Time</span>${escapeHtml(res.slot_date)} at ${escapeHtml(res.slot_time)}</div>
+              <div><span>Fee</span>$${Number(res.consultation_fee).toFixed(2)}</div>
+              <div><span>Patient</span>${escapeHtml(res.patient_name)}</div>
+              <div><span>Phone</span>${escapeHtml(res.patient_phone)}</div>
+            </div>
+          </div>
+        `;
+      }
+      if (domain === "florist" || res.order_code) {
+        return `
+          <div class="confirm-card">
+            <div class="confirm-header">
+              <span style="color:var(--florist);">&#10004; Flower Order Confirmed</span>
+              <span class="code-tag">${escapeHtml(res.order_code)}</span>
+            </div>
+            <div class="confirm-grid">
+              <div><span>Bouquet</span>${res.quantity}x ${escapeHtml(res.flower_name)}</div>
+              <div><span>Total</span>$${Number(res.total_price).toFixed(2)}</div>
+              <div><span>Delivery</span>${escapeHtml(res.delivery_date)} · ${escapeHtml(res.delivery_window)}</div>
+              <div><span>Customer</span>${escapeHtml(res.customer_name)}</div>
+              <div style="grid-column:span 2;"><span>Address</span>${escapeHtml(res.delivery_address)}</div>
+            </div>
+          </div>
+        `;
+      }
+      return "";
+    }
+
+    function appendMessage(role, text, opts = {}) {
+      const div = document.createElement("div");
+      const domainClass = opts.domain ? ` domain-${opts.domain}` : "";
+      div.className = `msg ${role}${domainClass}`;
+
+      let tagHtml = "";
+      if (role === "agent" && opts.domain === "clinic") {
+        tagHtml = `<div class="msg-tag">&#129658; Clinic Assistant</div>`;
+      } else if (role === "agent" && opts.domain === "florist") {
+        tagHtml = `<div class="msg-tag">&#127801; Flower Shop Assistant</div>`;
+      }
+
+      const bodyHtml = role === "user" ? escapeHtml(text) : renderMarkdown(text);
+      const cardHtml = opts.lastResult ? renderConfirmationCard(opts.lastResult, opts.domain) : "";
+      let actionsHtml = "";
+      if (role === "agent" && opts.stage === "confirming") {
+        const btnClass = opts.domain === "florist" ? "florist" : "clinic";
+        actionsHtml = `
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;" class="confirm-actions">
+            <button type="button" class="pill-btn ${btnClass}" onclick="handleQuickConfirm(this, 'confirm')">&#10004; Confirm &amp; Book</button>
+            <button type="button" class="cancel-btn" onclick="handleQuickConfirm(this, 'cancel')">Cancel</button>
+          </div>
+        `;
+      }
+      div.innerHTML = `${tagHtml}<div>${bodyHtml}</div>${cardHtml}${actionsHtml}`;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    window.handleQuickConfirm = (btn, cmd) => {
+      const parent = btn.closest(".confirm-actions");
+      if (parent) {
+        parent.querySelectorAll("button").forEach((b) => { b.disabled = true; b.style.opacity = "0.55"; });
+      }
+      sendMessage(cmd);
+    };
+
+    function renderSnapshot(snap) {
+      if (!snap) return;
+      latestSnapshot = snap;
+
+      const activeAppts = (snap.appointments || []).filter((a) => a.status === "confirmed").length;
+      const activeOrders = (snap.flower_orders || []).filter((o) => o.status === "confirmed").length;
+      document.getElementById("bookingsCount").textContent = String(activeAppts + activeOrders);
+
+      renderQuickStrip();
+      renderBookingsView();
+    }
+
+    function renderQuickStrip() {
+      const strip = document.getElementById("quickCatalogStrip");
+      const starterBar = document.getElementById("starterBar");
+      if (!latestSnapshot) return;
+
+      if (currentView === "chat-clinic") {
+        starterBar.style.display = "none";
+        strip.style.display = "flex";
+        strip.innerHTML = (latestSnapshot.doctors || []).map((doc) => `
+          <div class="quick-item">
+            <div>
+              <div class="quick-item-title">${escapeHtml(doc.name)}</div>
+              <div class="quick-item-meta">${escapeHtml(doc.specialty)}</div>
+            </div>
+            <div class="quick-item-foot">
+              <strong style="font-size:12.5px;">$${Number(doc.consultation_fee).toFixed(2)}</strong>
+              <button class="pill-btn clinic" onclick="sendMessage('Book appointment with ${escapeHtml(doc.name)}')">Book</button>
+            </div>
+          </div>
+        `).join("");
+      } else if (currentView === "chat-florist") {
+        starterBar.style.display = "none";
+        strip.style.display = "flex";
+        strip.innerHTML = (latestSnapshot.flowers || []).map((fl) => {
+          const inStock = fl.stock_qty > 0;
+          return `
+            <div class="quick-item">
+              <div>
+                <div class="quick-item-title">${escapeHtml(fl.name)}</div>
+                <div class="quick-item-meta">${inStock ? `${fl.stock_qty} in stock` : "Out of stock"} · ${escapeHtml(fl.color)}</div>
+              </div>
+              <div class="quick-item-foot">
+                <strong style="font-size:12.5px;">$${Number(fl.unit_price).toFixed(2)}</strong>
+                <button class="pill-btn florist" onclick="sendMessage('Order ${escapeHtml(fl.name)}')">Order</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        strip.style.display = "none";
+        starterBar.style.display = "flex";
+      }
+    }
+
+    function renderBookingsView() {
+      if (!latestSnapshot) return;
+      const appts = latestSnapshot.appointments || [];
+      const orders = latestSnapshot.flower_orders || [];
+
+      document.getElementById("appointmentsList").innerHTML = appts.length
+        ? appts.map((a) => `
+            <div class="record-row">
+              <div>
+                <div style="font-weight:700;font-size:13.5px;">${escapeHtml(a.doctor_name)} <span class="code-tag">${escapeHtml(a.confirmation_code)}</span></div>
+                <div class="quick-item-meta">${escapeHtml(a.slot_date)} at ${escapeHtml(a.slot_time)} · Patient: ${escapeHtml(a.patient_name)} (${escapeHtml(a.patient_phone)})</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="status-pill ${a.status === "confirmed" ? "status-ok" : "status-bad"}">${escapeHtml(a.status)}</span>
+                ${a.status === "confirmed" ? `<button class="cancel-btn" onclick="cancelFromBookings('cancel ${escapeHtml(a.confirmation_code)}')">Cancel</button>` : ""}
+              </div>
+            </div>
+          `).join("")
+        : '<div class="quick-item-meta">No appointments found.</div>';
+
+      document.getElementById("ordersList").innerHTML = orders.length
+        ? orders.map((o) => `
+            <div class="record-row">
+              <div>
+                <div style="font-weight:700;font-size:13.5px;">${o.quantity}x ${escapeHtml(o.flower_name)} <span class="code-tag">${escapeHtml(o.order_code)}</span></div>
+                <div class="quick-item-meta">${escapeHtml(o.delivery_date)} (${escapeHtml(o.delivery_window)}) · $${Number(o.total_price).toFixed(2)} · ${escapeHtml(o.customer_name)}</div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="status-pill ${o.status === "confirmed" ? "status-ok" : "status-bad"}">${escapeHtml(o.status)}</span>
+                ${o.status === "confirmed" ? `<button class="cancel-btn" onclick="cancelFromBookings('cancel ${escapeHtml(o.order_code)}')">Cancel</button>` : ""}
+              </div>
+            </div>
+          `).join("")
+        : '<div class="quick-item-meta">No flower orders found.</div>';
+    }
+
+    window.cancelFromBookings = async (cmd) => {
+      await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: cmd, session_id: sessionId, runtime_env: "auto" }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.snapshot) renderSnapshot(data.snapshot);
+        });
+    };
+
+    async function sendMessage(text) {
+      const clean = (text || "").trim();
+      if (!clean || isSending) return;
+
+      isSending = true;
+      sendBtn.disabled = true;
+      appendMessage("user", clean);
+      msgInput.value = "";
+
+      const typingEl = document.createElement("div");
+      typingEl.className = "msg agent";
+      typingEl.style.color = "var(--muted)";
+      typingEl.textContent = "Checking availability...";
+      messagesEl.appendChild(typingEl);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: clean,
+            session_id: sessionId,
+            runtime_env: currentEnv,
+          }),
+        });
+        const data = await res.json();
+        typingEl.remove();
+
+        appendMessage("agent", data.reply, {
+          domain: data.active_domain,
+          stage: data.stage,
+          lastResult: data.last_result,
+        });
+        const dotEl = document.getElementById("modelDot");
+        const labelEl = document.getElementById("modelLabel");
+        const badgeEl = document.getElementById("modelBadge");
+        if (data.intelligence_used && data.intelligence_used.startsWith("llm:")) {
+          dotEl.style.background = "#22c55e";
+          labelEl.textContent = configuredGeminiModel || "Gemini AI";
+          badgeEl.title = "Live Gemini API response";
+        } else if (data.llm_error) {
+          dotEl.style.background = "#f59e0b";
+          labelEl.textContent = "Local Fallback";
+          badgeEl.title = data.llm_error;
+        }
+        if (data.snapshot) renderSnapshot(data.snapshot);
+      } catch (err) {
+        typingEl.remove();
+        appendMessage("agent", "Could not reach the server. Please try again.");
+      } finally {
+        isSending = false;
+        sendBtn.disabled = false;
+        msgInput.focus();
+      }
+    }
+
+    window.sendMessage = sendMessage;
+
+    async function resetChat(newEnv = currentEnv) {
+      currentEnv = newEnv;
+      sendBtn.style.background = currentEnv === "florist" ? "var(--florist)" : "var(--clinic)";
+      const res = await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: sessionId,
+          runtime_env: currentEnv,
+          reseed_db: false,
+        }),
+      });
+      const data = await res.json();
+      messagesEl.innerHTML = "";
+      if (data.snapshot) renderSnapshot(data.snapshot);
+
+      const greeting =
+        currentEnv === "clinic"
+          ? "Welcome to **Clinic Appointment Booking**. Select a doctor above or tell me which specialist and date you need."
+          : currentEnv === "florist"
+          ? "Welcome to **Flower Shop Orders**. Pick a bouquet above or tell me what flowers you'd like to send."
+          : "Hello! I'm **Care & Bloom**, your AI booking assistant for **Clinic Appointments** and **Flower Orders**. Tell me what you'd like to book today.";
+      appendMessage("agent", greeting, { domain: currentEnv === "auto" ? null : currentEnv });
+    }
+
+    function activateView(viewId) {
+      currentView = viewId;
+      sidebar.classList.remove("open");
+
+      document.querySelectorAll(".nav-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.view === viewId);
+      });
+
+      const meta = VIEW_META[viewId];
+      document.getElementById("pageTitle").textContent = meta.title;
+      document.getElementById("pageSub").textContent = meta.sub;
+
+      const isChat = viewId.startsWith("chat-");
+      document.getElementById("chatView").classList.toggle("active", isChat);
+      document.getElementById("bookingsView").classList.toggle("active", viewId === "bookings");
+
+      if (isChat) {
+        if (meta.env !== currentEnv || messagesEl.children.length === 0) {
+          resetChat(meta.env);
+        } else {
+          renderQuickStrip();
+        }
+      } else if (viewId === "bookings") {
+        fetch("/api/snapshot").then((r) => r.json()).then(renderSnapshot);
+      }
+    }
+
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => activateView(btn.dataset.view));
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(msgInput.value);
+    });
+
+    document.querySelectorAll(".starter-chip").forEach((btn) => {
+      btn.addEventListener("click", () => sendMessage(btn.dataset.msg));
+    });
+
+    document.getElementById("sidebarNewChatBtn").addEventListener("click", () => {
+      if (!currentView.startsWith("chat-")) activateView("chat-auto");
+      else resetChat(currentEnv);
+    });
+    document.getElementById("topNewChatBtn").addEventListener("click", () => {
+      if (!currentView.startsWith("chat-")) activateView("chat-auto");
+      else resetChat(currentEnv);
+    });
+    document.getElementById("goBookClinicBtn").addEventListener("click", () => activateView("chat-clinic"));
+    document.getElementById("goOrderFlowerBtn").addEventListener("click", () => activateView("chat-florist"));
+    document.getElementById("menuToggleBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+
+    async function init() {
+      const [health, snap] = await Promise.all([
+        fetch("/api/health").then((r) => r.json()),
+        fetch("/api/snapshot").then((r) => r.json()),
+      ]);
+      if (health.gemini_model) {
+        configuredGeminiModel = health.gemini_model;
+        document.getElementById("modelLabel").textContent = health.gemini_model;
+      }
+      renderSnapshot(snap);
+      await resetChat("auto");
+    }
+
+    init();
+  </script>
+</body>
+</html>
