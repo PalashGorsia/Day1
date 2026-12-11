@@ -1,0 +1,12 @@
+{
+  "name": "ai-training-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive Multi-Tool AI Agent (Clinic Appointments & Florist Orders) in Node.js + TypeScript",
+  "scripts": {
+    "start": "node --experimental-strip-types src/cli.ts",
+    "web": "node --experimental-strip-types src/server.ts",
+    "test": "node --experimental-strip-types --test src/agent.test.ts"
+  }
+}
