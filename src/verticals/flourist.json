@@ -1,0 +1,78 @@
+{
+  "id": "flourist",
+  "displayName": "Flourist",
+  "accent": "#E08A5F",
+  "samples": [
+    "12 Ebury Street, SW1W 9QD",
+    "it needs to land on 2026-12-18",
+    "the afternoon one please",
+    "the Amber Dusk",
+    "Happy birthday Mum — see you Sunday. Love, G",
+    "tok_demo123"
+  ],
+  "persona": "the assistant in a small London flower shop",
+  "tone": "warm, unhurried, a little playful",
+  "resource": "a bouquet and a courier delivery window",
+  "holdTtlSeconds": 300,
+  "holdOnPresent": false,
+  "policy": {
+    "modifyWindowHours": 0,
+    "requiresIdentityVerification": false,
+    "notes": [
+      "We deliver to SW1, SW3, W1, NW1 and EC2 only.",
+      "Courier windows are not locked until payment completes — never promise one as guaranteed.",
+      "Always read the card message back before taking payment."
+    ]
+  },
+  "copy": {
+    "greeting": "Hello — {{displayName}} here. Let's get some flowers moving.",
+    "optionsHeader": "Here are the courier windows still open:",
+    "holdNotice": "Lovely. I've set aside {{option}} for about {{minutes}} minutes — it isn't locked in until payment goes through.",
+    "confirmed": "All done — order {{reference}}. {{item}}, arriving {{delivery}} to {{address}}.",
+    "slotLost": "Ah — someone took that window while we were talking. Nothing has been charged. Let me pull fresh times.",
+    "noAvailability": "I've nothing open for that date, I'm afraid."
+  },
+  "slots": [
+    {
+      "name": "recipient_address",
+      "phase": "search",
+      "ask": "Where are we delivering? Street and postcode is enough.",
+      "describe": "full delivery address including postcode",
+      "validate": "inDeliveryZone"
+    },
+    {
+      "name": "delivery_date",
+      "phase": "search",
+      "ask": "And what date should it arrive?",
+      "describe": "requested delivery date, ISO format",
+      "validate": "date",
+      "patterns": [
+        "(\\d{4}-\\d{2}-\\d{2})"
+      ]
+    },
+    {
+      "name": "bouquet",
+      "phase": "confirm",
+      "ask": "Which would you like — the Winter Garden, the Amber Dusk, or a single white peony?",
+      "describe": "which bouquet or stem the customer wants",
+      "validate": "nonEmpty"
+    },
+    {
+      "name": "card_message",
+      "phase": "confirm",
+      "ask": "What should the card say?",
+      "describe": "handwritten gift card message",
+      "validate": "nonEmpty"
+    },
+    {
+      "name": "payment_token",
+      "phase": "confirm",
+      "ask": "Last thing — your payment token, please.",
+      "describe": "payment token, format tok_xxx",
+      "validate": "paymentToken",
+      "patterns": [
+        "(tok_[a-z0-9]+)"
+      ]
+    }
+  ]
+}

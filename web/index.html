@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Booking Agent Console</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" id="brandMark"></span>
+    <div>
+      <h1>Booking Agent</h1>
+      <p>one core · many verticals</p>
+    </div>
+  </div>
+
+  <div class="switcher" id="switcher" role="tablist" aria-label="Choose agent"></div>
+
+  <div class="topmeta">
+    <span class="badge" id="backendBadge">—</span>
+    <span class="badge ghost" id="nluBadge">—</span>
+    <div class="paneltoggles">
+      <button id="toggleSettings" class="on" title="Toggle agent settings">Settings</button>
+      <button id="toggleInspector" class="on" title="Toggle inspector">Inspector</button>
+    </div>
+    <button class="btn subtle" id="restartBtn">Restart session</button>
+  </div>
+</header>
+
+<main class="layout">
+
+  <!-- ─────────── settings ─────────── -->
+  <aside class="panel settings" id="settings">
+    <div class="panel-head">
+      <h2>Agent settings</h2>
+      <span class="hint" id="dirtyFlag"></span>
+    </div>
+
+    <div class="panel-body">
+
+      <section class="group">
+        <h3>Identity</h3>
+        <label class="field">
+          <span>Display name</span>
+          <input id="f_displayName" type="text">
+        </label>
+        <label class="field">
+          <span>Persona</span>
+          <textarea id="f_persona" rows="2"></textarea>
+        </label>
+        <label class="field">
+          <span>Tone</span>
+          <input id="f_tone" type="text">
+        </label>
+      </section>
+
+      <section class="group">
+        <h3>Guardrails</h3>
+        <p class="note">House rules compiled into the system prompt. The machine enforces
+          flow and validation regardless — these shape what the agent <em>says</em>.</p>
+        <ul class="rules" id="rules"></ul>
+        <div class="addrow">
+          <input id="newRule" type="text" placeholder="Add a guardrail…">
+          <button class="btn tiny" id="addRule">Add</button>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="f_identity">
+          <span>Require identity verification</span>
+        </label>
+        <label class="field inline">
+          <span>Change window (hours)</span>
+          <input id="f_modifyWindow" type="number" min="0" max="168" step="1">
+        </label>
+      </section>
+
+      <section class="group">
+        <h3>Language layer</h3>
+        <p class="note">Who turns what the person said into slot values, and writes the replies.
+          Flow, validation and tool gating stay in code either way.</p>
+        <div class="seg" id="nluSeg">
+          <button type="button" data-nlu="scripted" class="on">Scripted</button>
+          <button type="button" data-nlu="claude">Claude</button>
+        </div>
+        <p class="note" id="nluNote"></p>
+      </section>
+
+      <section class="group">
+        <h3>Reservation</h3>
+        <label class="field inline">
+          <span>Hold TTL (seconds)</span>
+          <input id="f_ttl" type="number" min="30" max="3600" step="30">
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="f_holdOnPresent">
+          <span>Hold every option before naming it</span>
+        </label>
+        <p class="note" id="holdNote"></p>
+      </section>
+
+      <section class="group">
+        <div class="group-head">
+          <h3>System prompt</h3>
+          <button class="btn tiny subtle" id="toggleTemplate">Edit template</button>
+        </div>
+        <p class="note">Rendered from the template + everything above. Live.</p>
+        <pre class="prompt" id="promptPreview"></pre>
+        <div class="hidden" id="templateWrap">
+          <label class="field">
+            <span>Template <em>(shared by every vertical)</em></span>
+            <textarea id="f_template" rows="12" spellcheck="false"></textarea>
+          </label>
+          <button class="btn tiny subtle" id="resetTemplate">Reset to default</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="panel-foot">
+      <button class="btn ghost" id="revertBtn">Revert</button>
+      <button class="btn primary" id="applyBtn">Apply &amp; restart</button>
+    </div>
+  </aside>
+
+  <!-- ─────────── chat ─────────── -->
+  <section class="panel chat">
+    <div class="panel-head">
+      <h2 id="chatTitle">Conversation</h2>
+      <div class="rail" id="stateRail"></div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <form id="composer">
+        <input id="input" type="text" autocomplete="off" placeholder="Type to the agent…">
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ─────────── inspector ─────────── -->
+  <aside class="panel inspector">
+    <div class="panel-head">
+      <h2>Inspector</h2>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="state">State</button>
+        <button class="tab" data-tab="trace">Trace</button>
+        <button class="tab" data-tab="backend">Backend</button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <div class="tabpane active" id="tab-state">
+        <h4>Machine</h4>
+        <div class="statepill" id="statePill">—</div>
+
+        <h4>Available tools</h4>
+        <p class="note">Gated by state. <code>confirm</code> does not exist until a hold does.</p>
+        <ul class="tools" id="tools"></ul>
+
+        <h4>Hold</h4>
+        <div class="holdbox" id="holdBox">none</div>
+
+        <h4>Collected</h4>
+        <ul class="slots" id="slots"></ul>
+
+        <h4>Inject failure</h4>
+        <div class="chaos">
+          <button class="btn tiny danger" data-chaos="steal">Someone takes my slot</button>
+          <button class="btn tiny danger" data-chaos="expire">Expire my hold</button>
+        </div>
+        <p class="note" id="chaosNote"></p>
+      </div>
+
+      <div class="tabpane" id="tab-trace">
+        <p class="note">Every backend call, as the adapter makes it.</p>
+        <div class="trace" id="trace"></div>
+      </div>
+
+      <div class="tabpane" id="tab-backend">
+        <h4 id="backendLabel">Backend</h4>
+        <p class="note">Final state is what an eval suite asserts on — not the agent's wording.</p>
+        <div id="backendRows" class="rows"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

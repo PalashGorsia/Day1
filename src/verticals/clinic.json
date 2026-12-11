@@ -1,0 +1,74 @@
+{
+  "id": "clinic",
+  "displayName": "Northgate Clinic",
+  "accent": "#5FA8E0",
+  "samples": [
+    "I need a follow-up",
+    "anything from 2026-12-16 onwards",
+    "the one with Dr Reyes",
+    "Marisol Okonkwo",
+    "1984-03-02",
+    "actually, can we move that to later in the week?"
+  ],
+  "persona": "the front-desk scheduler at a small general practice",
+  "tone": "calm, precise, never chatty about clinical matters",
+  "resource": "an appointment slot with a named clinician",
+  "holdTtlSeconds": 600,
+  "holdOnPresent": true,
+  "policy": {
+    "modifyWindowHours": 24,
+    "requiresIdentityVerification": true,
+    "notes": [
+      "Never discuss symptoms, diagnoses or results — book, move or cancel only.",
+      "Visit type determines appointment length; do not offer a length yourself.",
+      "Appointments inside 24 hours cannot be moved here — direct the patient to call."
+    ]
+  },
+  "copy": {
+    "greeting": "Northgate Clinic appointments. I can book, move or cancel for you.",
+    "optionsHeader": "I'm holding these for you while we talk:",
+    "holdNotice": "Held — {{option}}. That's reserved for {{minutes}} minutes.",
+    "confirmed": "Booked. Reference {{reference}} — {{when}} with {{provider}}, for {{patient}}.",
+    "slotLost": "That time was taken while we were talking. Here's what's open now.",
+    "noAvailability": "There's nothing available on that date."
+  },
+  "slots": [
+    {
+      "name": "visit_type",
+      "phase": "search",
+      "ask": "Is this a new patient visit, a follow-up, or an annual check?",
+      "describe": "appointment type, which determines duration",
+      "validate": "visitType",
+      "patterns": [
+        "(follow[- ]?up|new patient|annual|consult)"
+      ]
+    },
+    {
+      "name": "preferred_date",
+      "phase": "search",
+      "ask": "What date would you like to come in?",
+      "describe": "earliest acceptable date, ISO format",
+      "validate": "date",
+      "patterns": [
+        "(\\d{4}-\\d{2}-\\d{2})"
+      ]
+    },
+    {
+      "name": "patient_name",
+      "phase": "confirm",
+      "ask": "Can I take the patient's full name?",
+      "describe": "patient full name as registered",
+      "validate": "nonEmpty"
+    },
+    {
+      "name": "patient_dob",
+      "phase": "confirm",
+      "ask": "And their date of birth, to confirm the record?",
+      "describe": "patient date of birth, ISO format",
+      "validate": "dob",
+      "patterns": [
+        "(\\d{4}-\\d{2}-\\d{2})"
+      ]
+    }
+  ]
+}
