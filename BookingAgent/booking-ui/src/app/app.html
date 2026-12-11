@@ -1,0 +1,72 @@
+<div class="layout">
+  <section class="chat">
+    <header>
+      <div>
+        <h1>BookIt Assistant</h1>
+        <p>Clinic appointments &amp; florist orders</p>
+      </div>
+      <button class="ghost" (click)="newChat()" [disabled]="busy()">New chat</button>
+    </header>
+
+    <div class="messages" #scroller>
+      @for (m of messages(); track $index) {
+        <div class="bubble" [class]="m.from">
+          <div class="text">{{ m.text }}</div>
+          @for (a of m.actions ?? []; track $index) {
+            <div class="action" [class.failed]="!a.succeeded">{{ label(a) }}</div>
+          }
+        </div>
+      }
+      @if (busy()) {
+        <div class="bubble agent typing"><span></span><span></span><span></span></div>
+      }
+    </div>
+
+    @if (messages().length === 1) {
+      <div class="suggestions">
+        @for (s of suggestions; track s) {
+          <button class="ghost" (click)="send(s)">{{ s }}</button>
+        }
+      </div>
+    }
+
+    <form (ngSubmit)="send()">
+      <input
+        name="draft"
+        [(ngModel)]="draft"
+        placeholder="Type a message…"
+        autocomplete="off"
+        maxlength="4000"
+        [disabled]="busy()" />
+      <button type="submit" [disabled]="busy() || !draft.trim()">Send</button>
+    </form>
+  </section>
+
+  <aside class="bookings">
+    <h2>Clinic appointments</h2>
+    @for (a of bookings().appointments; track a.id) {
+      <div class="card" [class.cancelled]="a.status === 'Cancelled'">
+        <strong>{{ a.id }}</strong> · {{ a.status }}
+        <div>{{ a.clinicianName }}</div>
+        <div>{{ a.start | date: 'EEE d MMM, HH:mm' }}</div>
+        <div class="muted">{{ a.patientName }} — {{ a.reason }}</div>
+      </div>
+    } @empty {
+      <p class="muted">No appointments yet.</p>
+    }
+
+    <h2>Flower orders</h2>
+    @for (o of bookings().orders; track o.id) {
+      <div class="card">
+        <strong>{{ o.id }}</strong> · {{ o.status }}
+        @for (l of o.lines; track $index) {
+          <div>{{ l.quantity }} × {{ l.productName }}</div>
+        }
+        <div>Total {{ o.total | currency }}</div>
+        <div class="muted">Deliver {{ o.deliveryDate | date: 'EEE d MMM' }} to {{ o.deliveryAddress }}</div>
+      </div>
+    } @empty {
+      <p class="muted">No orders yet.</p>
+    }
+  </aside>
+</div>
