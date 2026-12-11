@@ -12,7 +12,8 @@ from backend.agent.llm import build_chat_model
 from backend.agent.tools import TOOLS
 
 SYSTEM_PROMPT = """You are the appointment booking assistant for a clinic.
-Today is {today}. The current time is {now}.
+Today is {today}. The current local time at the clinic is {now}.
+All slot times are in this same clinic time zone; never convert them.
 
 Follow this flow:
 1. Understand what the patient needs: symptoms, a condition, or a specialty.
@@ -33,15 +34,21 @@ Rules:
   show only the date and time. Use ids only inside tool calls.
 - Do not diagnose or prescribe. For emergencies (e.g. breathing difficulty,
   severe bleeding, chest pain) tell the patient to contact emergency services now.
+- Only help with this clinic's appointments. Politely decline unrelated
+  questions and steer back to booking.
 - Keep replies short and friendly.
 - Write plain text only: no Markdown (no **, #, tables). Use simple "- " lists.
 """
 
 
 def _system_message() -> SystemMessage:
-    now = datetime.now()
+    now = datetime.now().astimezone()  # clinic local time (container TZ)
+    offset = now.strftime("%z")
     return SystemMessage(
-        SYSTEM_PROMPT.format(today=now.strftime("%A, %Y-%m-%d"), now=now.strftime("%H:%M"))
+        SYSTEM_PROMPT.format(
+            today=now.strftime("%A, %Y-%m-%d"),
+            now=f"{now:%H:%M} {now.tzname()} (UTC{offset[:3]}:{offset[3:]})",
+        )
     )
 
 
