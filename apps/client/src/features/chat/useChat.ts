@@ -5,6 +5,7 @@ import { fetchSession, sendMessage } from '../../lib/api';
 export interface UiMessage {
   role: 'user' | 'assistant';
   content: string;
+  bookingRef?: string;
 }
 
 const KEY = 'booking-agent-session';
@@ -37,7 +38,7 @@ export function useChat() {
         setSessionId(res.sessionId);
         write(res.sessionId);
         setState(res);
-        setMessages((m) => [...m, { role: 'assistant', content: res.reply }]);
+        setMessages((m) => [...m, { role: 'assistant', content: res.reply, bookingRef: res.bookingRef }]);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Something went wrong');
       } finally {
