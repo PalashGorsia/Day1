@@ -1,0 +1,27 @@
+{
+  "business_type": "clinic",
+  "display_name": "CareWell Family Clinic",
+  "tagline": "Doctor consultations and medical appointments",
+  "customer_label": "patient",
+  "provider_label": "doctor",
+  "service_label": "specialty",
+  "timezone": "Asia/Kolkata",
+  "opening_hours": "Mon–Fri 09:00–17:00, Sat 09:00–13:00, Sun closed",
+  "consultation_types": ["in-person", "video"],
+  "required_customer_fields": ["name", "contact_number"],
+  "optional_customer_fields": ["email", "date_of_birth"],
+  "required_booking_fields": ["service_id", "provider_id", "date", "time", "customer_id"],
+  "booking_notes_prompt": "Briefly, what is the reason for the visit? (optional)",
+  "policies": [
+    "Please arrive 10 minutes early for in-person consultations.",
+    "Cancellations are free up to 2 hours before the appointment.",
+    "For medical emergencies call 112 — this assistant cannot give medical advice."
+  ],
+  "faq": {
+    "insurance": "We accept most major health insurance plans; please bring your insurance card.",
+    "parking": "Free parking is available in the basement of the clinic building.",
+    "address": "CareWell Family Clinic, 21 Park Street, Kolkata.",
+    "fees": "Consultation fees are shown with each specialty when you choose a service.",
+    "emergency": "For emergencies please call 112 or visit the nearest emergency department."
+  }
+}

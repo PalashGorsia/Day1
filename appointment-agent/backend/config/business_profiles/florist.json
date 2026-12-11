@@ -1,0 +1,26 @@
+{
+  "business_type": "florist",
+  "display_name": "Petal & Stem Floral Studio",
+  "tagline": "Floral consultations, arrangements and wedding/event decoration",
+  "customer_label": "customer",
+  "provider_label": "florist",
+  "service_label": "floral service",
+  "timezone": "Asia/Kolkata",
+  "opening_hours": "Tue–Sun 09:00–18:00, Mon closed",
+  "consultation_types": ["in-studio", "on-site visit", "video"],
+  "required_customer_fields": ["name", "contact_number"],
+  "optional_customer_fields": ["email", "event_date", "venue", "budget"],
+  "required_booking_fields": ["service_id", "provider_id", "date", "time", "customer_id"],
+  "booking_notes_prompt": "Any details about the occasion — event date, venue, colour theme or budget? (optional)",
+  "policies": [
+    "Consultations are free; a quote is shared after the consultation.",
+    "Wedding consultations are best booked 2–6 months before the event.",
+    "Please reschedule at least 24 hours in advance."
+  ],
+  "faq": {
+    "delivery": "We deliver across the city; delivery is free for orders above ₹3,000.",
+    "address": "Petal & Stem Floral Studio, 8 Lake Road, Kolkata.",
+    "flowers": "We work with seasonal flowers — roses, orchids, lilies, marigolds, carnations and more.",
+    "price": "Consultations are free. Arrangements start at ₹1,500; wedding decor is quoted per event."
+  }
+}
