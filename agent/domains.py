@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-from langchain_core.tools import BaseTool
+from anthropic.lib.tools import BetaFunctionTool
 
 from agent.tools import booking, florist
 
@@ -12,7 +12,7 @@ class Domain:
     name: str
     description: str  # what the router reads to decide
     system_prompt: str
-    tools: list[BaseTool] = field(default_factory=list)
+    tools: list[BetaFunctionTool] = field(default_factory=list)
 
 
 _COMMON = (

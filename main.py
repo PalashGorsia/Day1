@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from agent.graph import build_graph  # noqa: E402
+from agent.graph import build_graph, last_reply  # noqa: E402
 
 
 def main() -> None:
@@ -21,8 +21,8 @@ def main() -> None:
             break
         if not text:
             continue
-        result = graph.invoke({"messages": [("user", text)]}, config)
-        print(f"[{result['domain']}] Agent: {result['messages'][-1].text}\n")
+        result = graph.invoke({"messages": [{"role": "user", "content": text}]}, config)
+        print(f"[{result['domain']}] Agent: {last_reply(result)}\n")
 
 
 if __name__ == "__main__":

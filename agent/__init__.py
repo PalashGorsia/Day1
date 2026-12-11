@@ -1,1 +1,1 @@
-"""General-purpose multi-domain agent built with LangChain + LangGraph."""
+"""General-purpose multi-domain agent: LangGraph + the Anthropic (Claude) SDK."""

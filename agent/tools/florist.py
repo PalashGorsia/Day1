@@ -1,6 +1,6 @@
 """Tools for the florist-shop order-management specialist."""
 
-from langchain_core.tools import tool
+from anthropic import beta_tool
 
 from agent import store
 
@@ -15,13 +15,13 @@ STATUSES = ["placed", "preparing", "out for delivery", "delivered", "cancelled"]
 TABLE = "orders"
 
 
-@tool
+@beta_tool
 def show_catalog() -> str:
     """List the flowers for sale with their price in rupees."""
     return "\n".join(f"- {name}: Rs {price}" for name, price in CATALOG.items())
 
 
-@tool
+@beta_tool
 def place_order(
     customer_name: str,
     phone: str,
@@ -31,7 +31,17 @@ def place_order(
     delivery_date: str,
     card_message: str = "",
 ) -> str:
-    """Place a flower order. delivery_date is YYYY-MM-DD. item must be a catalog name."""
+    """Place a flower order.
+
+    Args:
+        customer_name: Customer's full name.
+        phone: Customer's phone number.
+        item: Exact item name from show_catalog.
+        quantity: How many of the item.
+        delivery_address: Full delivery address.
+        delivery_date: Delivery date as YYYY-MM-DD.
+        card_message: Optional message for the gift card.
+    """
     item = item.lower().strip()
     if item not in CATALOG:
         return f"'{item}' is not in the catalog. Available: {', '.join(CATALOG)}."
@@ -55,7 +65,7 @@ def place_order(
     return f"Order {order['id']} placed: {quantity} x {item}, total Rs {order['total']}, delivery {delivery_date}."
 
 
-@tool
+@beta_tool
 def get_order(order_id: str) -> str:
     """Look up an order by id, e.g. ORD-0001."""
     for o in store.load(TABLE):
@@ -64,7 +74,7 @@ def get_order(order_id: str) -> str:
     return f"No order {order_id}."
 
 
-@tool
+@beta_tool
 def list_orders(status: str = "") -> str:
     """List orders, optionally only those with a given status."""
     rows = [o for o in store.load(TABLE) if not status or o["status"] == status]
@@ -73,7 +83,7 @@ def list_orders(status: str = "") -> str:
     return "\n".join(f"{o['id']}: {o['quantity']} x {o['item']} for {o['customer_name']} ({o['status']})" for o in rows)
 
 
-@tool
+@beta_tool
 def update_order_status(order_id: str, status: str) -> str:
     """Change an order's status. One of: placed, preparing, out for delivery, delivered, cancelled."""
     if status not in STATUSES:

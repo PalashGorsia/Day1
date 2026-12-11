@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from langchain_core.tools import tool
+from anthropic import beta_tool
 
 from agent import store
 
@@ -20,15 +20,19 @@ def _parse(date: str, time: str) -> datetime:
     return datetime.strptime(f"{date} {time}", "%Y-%m-%d %H:%M")
 
 
-@tool
+@beta_tool
 def list_services() -> str:
     """List the services that can be booked and how long each one takes."""
     return "\n".join(f"- {name}: {mins} min" for name, mins in SERVICES.items())
 
 
-@tool
+@beta_tool
 def check_availability(date: str) -> str:
-    """Show free hourly slots on a date. date is YYYY-MM-DD."""
+    """Show free hourly slots on a date.
+
+    Args:
+        date: Date as YYYY-MM-DD.
+    """
     try:
         datetime.strptime(date, "%Y-%m-%d")
     except ValueError:
@@ -38,9 +42,17 @@ def check_availability(date: str) -> str:
     return f"Free slots on {date}: {', '.join(free)}" if free else f"No free slots on {date}."
 
 
-@tool
+@beta_tool
 def book_appointment(customer_name: str, phone: str, service: str, date: str, time: str) -> str:
-    """Book an appointment. date is YYYY-MM-DD, time is HH:MM on the hour (24h)."""
+    """Book an appointment.
+
+    Args:
+        customer_name: Customer's full name.
+        phone: Customer's phone number.
+        service: One of the names from list_services.
+        date: Date as YYYY-MM-DD.
+        time: Start time as HH:MM, on the hour, 24-hour clock.
+    """
     service = service.lower().strip()
     if service not in SERVICES:
         return f"Unknown service '{service}'. Available: {', '.join(SERVICES)}."
@@ -69,7 +81,7 @@ def book_appointment(customer_name: str, phone: str, service: str, date: str, ti
     return f"Booked {appt['id']}: {service} for {customer_name} on {date} at {time}."
 
 
-@tool
+@beta_tool
 def find_appointments(customer_name: str) -> str:
     """Find a customer's appointments by name."""
     hits = [a for a in store.load(TABLE) if a["customer_name"].lower() == customer_name.lower()]
@@ -78,7 +90,7 @@ def find_appointments(customer_name: str) -> str:
     return "\n".join(f"{a['id']}: {a['service']} {a['date']} {a['time']} ({a['status']})" for a in hits)
 
 
-@tool
+@beta_tool
 def cancel_appointment(appointment_id: str) -> str:
     """Cancel an appointment by its id, e.g. APT-0001."""
     rows = store.load(TABLE)

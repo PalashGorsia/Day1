@@ -1,21 +1,26 @@
 # Day1
 AI Training
 
-## General-purpose agent (LangChain + LangGraph + Claude)
+## General-purpose agent (LangGraph + Claude SDK)
 
 You type any request. A router works out what kind of request it is, and the matching
 specialist agent handles it with its own tools, then replies.
 
 ```
-START -> router -> booking  -> END     (appointments: services, availability, book, find, cancel)
-                -> florist  -> END     (flower shop: catalog, place / track / update orders)
-                -> general  -> END     (anything else)
+START -> router -> booking <-> tools -> END    (appointments: services, availability, book, find, cancel)
+                -> florist <-> tools -> END    (flower shop: catalog, place / track / update orders)
+                -> general           -> END    (anything else)
 ```
 
-- **Router**: one Claude call with structured output that picks a specialist from the
-  conversation so far, so follow-ups ("make it 3pm instead") stay with the same specialist.
-- **Specialists**: LangChain tool-calling agents (`create_agent`) built from the registry in
-  `agent/domains.py`.
+- **Claude calls**: all made with the official `anthropic` Python SDK (`agent/claude.py`).
+  Tools are plain Python functions with the SDK's `@beta_tool` decorator, which builds
+  their schemas from the type hints and docstrings.
+- **Router**: one structured-output call (`client.beta.messages.parse`) that picks a
+  specialist from the conversation so far, so follow-ups ("make it 3pm instead") stay with
+  the same specialist.
+- **Specialists**: a Claude call with the domain's system prompt and tools. When Claude asks
+  for tools, the `tools` node runs them and sends the results back, until Claude answers.
+  Specialists come from the registry in `agent/domains.py`.
 - **Memory**: a LangGraph checkpointer keeps each conversation by `thread_id`.
 - **Data**: bookings and orders are saved as JSON in `data/`.
 
@@ -24,7 +29,7 @@ START -> router -> booking  -> END     (appointments: services, availability, bo
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env        # then put your Anthropic API key in .env
+ant auth login              # or: cp .env.example .env and put an API key in it
 .venv/bin/python main.py
 ```
 
@@ -41,7 +46,7 @@ You: Also send 2 red rose bouquets to 12 MG Road on Friday
 
 ### Add a new business
 
-1. Write its tools in `agent/tools/<name>.py` (plain functions with `@tool`).
+1. Write its tools in `agent/tools/<name>.py` (plain functions with `@beta_tool`).
 2. Add a `Domain(...)` entry in `agent/domains.py` with a one-line description.
 
 The router picks it up from the description. You don't need to change the graph.
@@ -52,9 +57,10 @@ The router picks it up from the description. You don't need to change the graph.
 .venv/bin/python -m pytest -q
 ```
 
-The tests run the real graph with scripted stand-in models, so they need no API key.
+The tests run the real graph and the real SDK client against a fake Claude API server, so they
+need no API key and check exactly what gets sent.
 
 ### Model
 
 Uses `claude-opus-5-5` by default (set `AGENT_MODEL` to change it), with server-side refusal
-fallbacks turned on (`agent/llm.py`).
+fallbacks turned on (`agent/claude.py`).
