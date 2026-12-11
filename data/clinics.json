@@ -1,0 +1,37 @@
+{
+  "_note": "Sample feed standing in for third-party clinic systems. Each clinic says which provider system it comes from.",
+  "clinics": [
+    {
+      "id": "CL-001",
+      "name": "Green Valley Family Clinic",
+      "provider_system": "CareBook API",
+      "city": "Pune",
+      "address": "12 MG Road, Camp, Pune",
+      "phone": "+91-20-5550-1001"
+    },
+    {
+      "id": "CL-002",
+      "name": "Sunrise Dental & Skin Care",
+      "provider_system": "MediSlot API",
+      "city": "Pune",
+      "address": "44 FC Road, Shivajinagar, Pune",
+      "phone": "+91-20-5550-1002"
+    },
+    {
+      "id": "CL-003",
+      "name": "Lakeside Multispeciality Clinic",
+      "provider_system": "CareBook API",
+      "city": "Mumbai",
+      "address": "7 Hill Road, Bandra West, Mumbai",
+      "phone": "+91-22-5550-1003"
+    }
+  ],
+  "doctors": [
+    {"id": "DR-101", "clinic_id": "CL-001", "name": "Dr. Asha Rao",      "specialty": "General Physician", "fee": 500,  "working_days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], "start": "09:00", "end": "13:00", "slot_minutes": 20},
+    {"id": "DR-102", "clinic_id": "CL-001", "name": "Dr. Karan Mehta",   "specialty": "Pediatrics",        "fee": 700,  "working_days": ["Mon", "Wed", "Fri"],                      "start": "16:00", "end": "19:00", "slot_minutes": 30},
+    {"id": "DR-201", "clinic_id": "CL-002", "name": "Dr. Neha Kulkarni", "specialty": "Dentistry",         "fee": 600,  "working_days": ["Tue", "Thu", "Sat"],                      "start": "10:00", "end": "14:00", "slot_minutes": 30},
+    {"id": "DR-202", "clinic_id": "CL-002", "name": "Dr. Rohan Iyer",    "specialty": "Dermatology",       "fee": 900,  "working_days": ["Mon", "Tue", "Wed", "Thu", "Fri"],        "start": "15:00", "end": "18:00", "slot_minutes": 20},
+    {"id": "DR-301", "clinic_id": "CL-003", "name": "Dr. Farah Khan",    "specialty": "Cardiology",        "fee": 1500, "working_days": ["Mon", "Wed", "Fri"],                      "start": "11:00", "end": "15:00", "slot_minutes": 30},
+    {"id": "DR-302", "clinic_id": "CL-003", "name": "Dr. Vikram Singh",  "specialty": "General Physician", "fee": 600,  "working_days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], "start": "09:00", "end": "17:00", "slot_minutes": 15}
+  ]
+}

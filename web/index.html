@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking Assistant</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --ink: #1d2430; --muted: #667085; --line: #e4e7ec;
+    --brand: #2f6fed; --brand-ink: #ffffff; --me: #2f6fed; --tool: #f2f4f7;
+    --ok: #12805c; --err: #c4320a; --warn-bg: #fff8e6; --warn-line: #f5c451;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); height: 100vh; display: flex; flex-direction: column; }
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 20px;
+           display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  header .model { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .tabs { display: flex; gap: 4px; background: var(--tool); padding: 3px; border-radius: 9px; }
+  .tabs button { border: 0; background: transparent; padding: 6px 14px; border-radius: 7px; cursor: pointer;
+                 font: inherit; font-size: 14px; color: var(--muted); }
+  .tabs button[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 600;
+                                      box-shadow: 0 1px 2px rgba(16,24,40,.12); }
+  main { flex: 1; overflow-y: auto; padding: 24px 16px; }
+  .thread { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; }
+  .msg.me { align-self: flex-end; background: var(--me); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line);
+             border-bottom-left-radius: 4px; }
+  .msg.error { align-self: center; background: #fdecea; color: var(--err); border: 1px solid #f7c6bd; font-size: 14px; }
+  details.tool { align-self: flex-start; max-width: 82%; background: var(--tool); border-radius: 8px;
+                 font-size: 13px; color: var(--muted); padding: 4px 10px; }
+  details.tool summary { cursor: pointer; list-style: none; }
+  details.tool summary::before { content: "⚙ "; }
+  details.tool.error summary { color: var(--err); }
+  details.tool pre { white-space: pre-wrap; margin: 6px 0; font-size: 12px; color: var(--ink);
+                     max-height: 260px; overflow: auto; }
+  .approval { align-self: flex-start; background: var(--warn-bg); border: 1px solid var(--warn-line);
+              border-radius: 12px; padding: 12px 14px; max-width: 82%; }
+  .approval h3 { margin: 0 0 6px; font-size: 14px; }
+  .approval dl { margin: 0 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 14px; }
+  .approval dt { color: var(--muted); }
+  .approval dd { margin: 0; }
+  .approval .actions { display: flex; gap: 8px; }
+  .btn { border: 0; border-radius: 8px; padding: 8px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.allow { background: var(--ok); color: #fff; }
+  .btn.decline { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .typing { align-self: flex-start; color: var(--muted); font-size: 14px; padding: 4px 2px; }
+  .welcome { text-align: center; color: var(--muted); margin: 40px auto 8px; max-width: 520px; }
+  .welcome h2 { color: var(--ink); font-size: 20px; margin: 0 0 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+  .chips button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px;
+                  cursor: pointer; font: inherit; font-size: 14px; color: var(--ink); }
+  .chips button:hover { border-color: var(--brand); color: var(--brand); }
+  footer { background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px; }
+  form { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+  textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+             font: inherit; height: 46px; max-height: 140px; }
+  textarea:focus, button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  form .send { background: var(--brand); color: var(--brand-ink); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Booking Assistant</h1>
+  <div class="tabs" role="group" aria-label="Running inside">
+    <button data-app="clinic" aria-pressed="true">Clinic</button>
+    <button data-app="florist" aria-pressed="false">Florist</button>
+    <button data-app="auto" aria-pressed="false">Auto</button>
+  </div>
+  <span class="model" id="model"></span>
+</header>
+
+<main id="scroll"><div class="thread" id="thread" aria-live="polite"></div></main>
+
+<footer>
+  <form id="form">
+    <textarea id="input" placeholder="Type a message…" aria-label="Message"></textarea>
+    <button class="btn send" type="submit" id="send">Send</button>
+  </form>
+</footer>
+
+<script>
+const EXAMPLES = {
+  clinic: ["Book me a dentist in Pune tomorrow", "I need a general physician on Monday morning",
+           "Cancel my appointment"],
+  florist: ["Send birthday flowers under ₹1000", "I want red roses delivered on Saturday evening",
+            "What do you have for a housewarming?"],
+  auto: ["I want to book an order", "Book a skin doctor this week", "Send sunflowers to my friend in Pune"],
+};
+const TOOL_LABELS = {
+  get_runtime_context: "Checked today's date", search_clinics: "Searched clinics",
+  list_doctors: "Looked up doctors", get_free_slots: "Checked free times",
+  book_appointment: "Booked appointment", get_appointment: "Looked up appointment",
+  cancel_appointment: "Cancelled appointment", list_flower_products: "Looked up flowers",
+  get_delivery_windows: "Checked delivery times", place_flower_order: "Placed order",
+  get_flower_order: "Looked up order",
+};
+const ACTION_TITLES = {
+  book_appointment: "Book this appointment?", cancel_appointment: "Cancel this appointment?",
+  place_flower_order: "Place this order?",
+};
+
+let app = "clinic", chatId = null, busy = false;
+const thread = document.getElementById("thread"), scroll = document.getElementById("scroll");
+const input = document.getElementById("input"), sendBtn = document.getElementById("send");
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+const nice = k => k.replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+
+function add(el) { thread.appendChild(el); scroll.scrollTop = scroll.scrollHeight; return el; }
+function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; return add(d); }
+
+function welcome() {
+  thread.innerHTML = "";
+  const w = document.createElement("div"); w.className = "welcome";
+  const what = {clinic: "book, check or cancel clinic appointments",
+                florist: "order flowers for delivery",
+                auto: "book clinic appointments or order flowers"}[app];
+  w.innerHTML = `<h2>Hi! How can I help?</h2><div>I can ${what}.</div><div class="chips"></div>`;
+  for (const ex of EXAMPLES[app]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = ex;
+    b.onclick = () => send(ex); w.querySelector(".chips").appendChild(b);
+  }
+  add(w);
+}
+
+function render(events) {
+  for (const ev of events) {
+    if (ev.type === "text") bubble("bot", fmt(ev.text));
+    else if (ev.type === "tool") {
+      const d = document.createElement("details"); d.className = "tool" + (ev.is_error ? " error" : "");
+      d.innerHTML = `<summary>${esc(TOOL_LABELS[ev.name] || ev.name)}${ev.is_error ? " — problem" : ""}</summary>
+        <pre>${esc(ev.name)}(${esc(JSON.stringify(ev.input, null, 1))})</pre><pre>${esc(prettify(ev.result))}</pre>`;
+      add(d);
+    } else if (ev.type === "approval") approvalCard(ev);
+  }
+}
+function prettify(t) { try { return JSON.stringify(JSON.parse(t), null, 2); } catch { return t; } }
+
+function approvalCard(ev) {
+  const card = document.createElement("div"); card.className = "approval";
+  const rows = Object.entries(ev.input).filter(([, v]) => v !== "" && v !== null)
+    .map(([k, v]) => `<dt>${esc(nice(k))}</dt><dd>${esc(String(v))}</dd>`).join("");
+  card.innerHTML = `<h3>${esc(ACTION_TITLES[ev.name] || ev.name)}</h3><dl>${rows}</dl>
+    <div class="actions"><button class="btn allow">Allow</button><button class="btn decline">Decline</button></div>`;
+  const [allow, decline] = card.querySelectorAll("button");
+  const decide = async ok => {
+    allow.disabled = decline.disabled = true;
+    (ok ? allow : decline).textContent = ok ? "Allowed" : "Declined";
+    await call("/api/approve", {chat_id: chatId, approved: ok});
+  };
+  allow.onclick = () => decide(true); decline.onclick = () => decide(false);
+  add(card); allow.focus();
+}
+
+async function call(url, body) {
+  busy = true; sendBtn.disabled = true;
+  const t = add(Object.assign(document.createElement("div"), {className: "typing", textContent: "Working…"}));
+  try {
+    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const data = await r.json();
+    t.remove();
+    if (data.error) bubble("error", esc(data.error));
+    else { if (data.chat_id) chatId = data.chat_id; render(data.events); }
+  } catch (e) { t.remove(); bubble("error", "Could not reach the server. Is web_app.py running?"); }
+  busy = false; sendBtn.disabled = false; input.focus();
+}
+
+function send(text) {
+  text = (text ?? input.value).trim();
+  if (!text || busy) return;
+  thread.querySelector(".welcome")?.remove();
+  input.value = ""; bubble("me", esc(text));
+  call("/api/chat", {chat_id: chatId, app, message: text});
+}
+
+document.getElementById("form").onsubmit = e => { e.preventDefault(); send(); };
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  if (busy) return;
+  app = b.dataset.app; chatId = null;
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  welcome(); input.focus();
+});
+fetch("/api/info").then(r => r.json()).then(i => document.getElementById("model").textContent = "Model: " + i.model);
+welcome();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "_note": "Sample florist catalogue. Stock is copied into the local database on first run.",
+  "shop": {"name": "Petal & Stem Florist", "city": "Pune", "delivery_cities": ["Pune"], "delivery_fee": 99},
+  "products": [
+    {"id": "FL-01", "name": "Red Roses Bouquet (12 stems)",   "occasions": ["anniversary", "love", "birthday"],            "price": 1199, "stock": 10},
+    {"id": "FL-02", "name": "Mixed Seasonal Flowers Basket",  "occasions": ["birthday", "get well", "thank you"],          "price": 999,  "stock": 8},
+    {"id": "FL-03", "name": "White Lilies Arrangement",       "occasions": ["sympathy", "get well"],                       "price": 1499, "stock": 5},
+    {"id": "FL-04", "name": "Yellow Sunflower Bunch",         "occasions": ["birthday", "congratulations", "thank you"],   "price": 799,  "stock": 12},
+    {"id": "FL-05", "name": "Orchid in Ceramic Pot",          "occasions": ["housewarming", "congratulations", "office"],  "price": 1899, "stock": 4},
+    {"id": "FL-06", "name": "Carnation & Gerbera Combo",      "occasions": ["birthday", "mother's day", "thank you"],      "price": 649,  "stock": 15}
+  ],
+  "delivery_windows": {
+    "morning":   {"from": "09:00", "to": "12:00", "capacity": 5},
+    "afternoon": {"from": "12:00", "to": "16:00", "capacity": 5},
+    "evening":   {"from": "16:00", "to": "20:00", "capacity": 4}
+  }
+}
