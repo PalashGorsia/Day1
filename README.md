@@ -30,8 +30,11 @@ START -> router -> booking <-> tools -> END    (appointments: services, availabi
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ant auth login              # or: cp .env.example .env and put an API key in it
-.venv/bin/python main.py
+.venv/bin/uvicorn server:app --port 8000     # web chat at http://localhost:8000
+.venv/bin/python main.py                     # or chat in the terminal
 ```
+
+The web page shows which specialist answered and every tool the agent called.
 
 Example:
 
