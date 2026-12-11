@@ -1,0 +1,474 @@
+"""Offline "brain": rule-based intent detection + slot filling. No LLM, no internet.
+
+Used automatically when no LLM is available. It follows the same pattern an LLM agent does:
+  1. detect intent (clinic or florist)
+  2. extract details (slots) from what the user said
+  3. call tools (tools.py) for real data
+  4. ask follow-up questions for anything missing
+  5. confirm, then call the booking tool
+"""
+import json
+import re
+from datetime import date, timedelta
+
+from db import DELIVERY_SLOTS
+from tools import run_tool
+
+# ------------------------------------------------------------------ vocab
+CLINIC_WORDS = ["clinic", "doctor", "dr", "appointment", "checkup", "check-up", "consult",
+                "patient", "fever", "cough", "cold", "pain", "tooth", "teeth", "dentist",
+                "dental", "skin", "rash", "acne", "derma", "child", "kid", "baby", "son",
+                "daughter", "sick", "headache", "physician", "pediatric", "allergy"]
+FLORIST_WORDS = ["flower", "flowers", "florist", "bouquet", "rose", "roses", "tulip", "tulips",
+                 "lily", "lilies", "orchid", "orchids", "sunflower", "sunflowers", "carnation",
+                 "carnations", "deliver", "delivery", "gift", "anniversary", "birthday",
+                 "valentine", "stems"]
+SPECIALTY_WORDS = {
+    "Dentist": ["tooth", "teeth", "toothache", "dentist", "dental", "gum", "cavity"],
+    "Dermatologist": ["skin", "rash", "acne", "derma", "itch", "pimple", "hair fall"],
+    "Pediatrician": ["child", "kid", "baby", "son", "daughter", "pediatric", "infant"],
+    "General Physician": ["fever", "cough", "cold", "headache", "checkup", "check-up", "general",
+                          "physician", "flu", "sick", "body pain", "stomach", "allergy"],
+}
+CLINIC_WORDS += [w for ws in SPECIALTY_WORDS.values() for w in ws]
+SYMPTOMS = ["toothache", "tooth", "teeth", "gum", "cavity", "rash", "acne", "itch", "pimple",
+            "hair fall", "skin", "fever", "cough", "cold", "headache", "flu", "stomach",
+            "allergy", "body pain", "checkup", "check-up"]
+YES = {"yes", "y", "yeah", "yep", "yup", "confirm", "confirmed", "ok", "okay", "sure",
+       "correct", "go ahead", "book it", "sounds good", "perfect", "done", "please do"}
+NO = {"no", "n", "nope", "wrong", "change", "not correct", "wait"}
+NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+             "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "fifteen": 15,
+             "twenty": 20, "fifty": 50, "dozen": 12, "a dozen": 12, "hundred": 100}
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+FLOWER_RE = re.compile(
+    r"(?:(\d+|a dozen|dozen|" + "|".join(k for k in NUM_WORDS if k not in ("dozen", "a dozen")) +
+    r")\s+)?(?:(red|white|yellow|purple|pink)\s+)?(rose|tulip|lil(?:y|ies)|orchid|sunflower|carnation)s?\b")
+
+
+def _has_word(text: str, words) -> bool:
+    return any(re.search(rf"\b{re.escape(w)}\b", text) for w in words)
+
+
+# ------------------------------------------------------------------ extractors
+def parse_date(t: str):
+    today = date.today()
+    if "day after tomorrow" in t:
+        return today + timedelta(days=2)
+    if re.search(r"\btomorrow\b|\btmrw\b|\btmr\b", t):
+        return today + timedelta(days=1)
+    if re.search(r"\btoday\b|\btonight\b", t):
+        return today
+    m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", t)
+    if m:
+        try:
+            return date(int(m[1]), int(m[2]), int(m[3]))
+        except ValueError:
+            return None
+    for i, day in enumerate(WEEKDAYS):
+        if re.search(rf"\b({day}|{day[:3]})\b", t):
+            ahead = (i - today.weekday()) % 7 or 7
+            return today + timedelta(days=ahead)
+    mon = "|".join(MONTHS)
+    m = (re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({mon})[a-z]*\b", t) or
+         re.search(rf"\b({mon})[a-z]*\s+(\d{{1,2}})(?:st|nd|rd|th)?\b", t))
+    if m:
+        a, b = m.groups()
+        d, mo = (int(a), b) if a.isdigit() else (int(b), a)
+        return _future(d, MONTHS.index(mo[:3]) + 1)
+    m = re.search(r"\b(\d{1,2})/(\d{1,2})\b", t)  # dd/mm
+    if m:
+        return _future(int(m[1]), int(m[2]))
+    return None
+
+
+def _future(d: int, mo: int):
+    today = date.today()
+    try:
+        x = date(today.year, mo, d)
+        return x if x >= today else date(today.year + 1, mo, d)
+    except ValueError:
+        return None
+
+
+def parse_time(t: str):
+    """Returns 'HH:MM', or a part-of-day word ('morning', 'afternoon', 'evening', 'night')."""
+    m = re.search(r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b", t)
+    if m:
+        h, mi = int(m[1]), int(m[2] or 0)
+        if m[3] == "pm" and h != 12:
+            h += 12
+        if m[3] == "am" and h == 12:
+            h = 0
+        return f"{h:02d}:{mi:02d}"
+    m = re.search(r"\b(\d{1,2}):(\d{2})\b", t)
+    if m:
+        h = int(m[1])
+        if 1 <= h <= 7:  # "3:30" in a clinic context means afternoon
+            h += 12
+        return f"{h:02d}:{m[2]}"
+    for word in ("morning", "afternoon", "evening", "night"):
+        if word in t:
+            return word
+    if "noon" in t:
+        return "afternoon"
+    return None
+
+
+ORDINALS = [(r"\b(first|1st|earliest|option 1|number 1)\b", 0), (r"\b(second|2nd|option 2|number 2)\b", 1),
+            (r"\b(third|3rd|option 3|number 3)\b", 2), (r"\b(fourth|4th|option 4|number 4)\b", 3),
+            (r"\b(last|latest)\b", -1)]
+
+
+def pick_option(t: str, options: list):
+    """'the first one', 'earliest', 'last', or a yes when only one option was offered."""
+    for pattern, idx in ORDINALS:
+        if re.search(pattern, t) and options and idx < len(options):
+            return options[idx]
+    if len(options) == 1 and set(re.findall(r"[a-z']+", t)) & YES:
+        return options[0]
+    return None
+
+
+def parse_window(t: str):
+    """'9-12', '9 to 12', '3-6 pm', '6 to 9' -> start hour (24h) of the window."""
+    m = re.search(r"\b(\d{1,2})(?::00)?\s*(am|pm)?\s*(?:-|to)\s*(\d{1,2})(?::00)?\s*(am|pm)?\b", t)
+    if not m:
+        return None
+    h = int(m[1])
+    if m[2] == "pm" or (m[2] is None and h < 9):
+        h = h + 12 if h < 12 else h
+    return h
+
+
+def bare_hour(t: str):
+    """A lone number like '10' or 'at 4' -> 24h hour (1-8 are taken as pm)."""
+    m = re.fullmatch(r"\D*?(?:at\s+)?(\d{1,2})\s*(?:o'?clock)?\D*", t)
+    if not m or not 1 <= int(m[1]) <= 12:
+        return None
+    h = int(m[1])
+    return h + 12 if h < 9 else h
+
+
+def parse_phone(t: str):
+    m = re.search(r"(\+?\d[\d\s-]{8,}\d)", t)
+    if m and len(re.sub(r"\D", "", m[1])) >= 10:
+        return m[1].strip()
+    return None
+
+
+def parse_name(raw: str):
+    m = re.search(r"(?:my name is|name is|name\s*:)\s+([A-Za-z][A-Za-z .']{0,40}?)"
+                  r"(?=\s*(?:,|\.|!|$|\band\b|\bmy\b|\bphone\b|\bnumber\b|\+?\d))", raw, re.I)
+    return m[1].strip().title() if m else None
+
+
+def parse_flowers(t: str, catalog: list):
+    """Returns list of (flower_row, qty or None)."""
+    found = []
+    for qty, color, name in FLOWER_RE.findall(t):
+        name = "lily" if name.startswith("lil") else name
+        rows = [f for f in catalog if f["name"].lower() == name]
+        if color:
+            rows = [f for f in rows if f["color"].lower() == color] or rows
+        if not rows:
+            continue
+        q = int(qty) if qty.isdigit() else NUM_WORDS.get(qty)
+        found.append((rows[0], q))
+    return found
+
+
+# ------------------------------------------------------------------ the brain
+class RuleBrain:
+    def __init__(self) -> None:
+        self.on_tool = None
+        self.reset()
+
+    def reset(self) -> None:
+        self.domain = None          # "clinic" | "florist"
+        self.s: dict = {}           # collected slots
+        self.asked = None           # slot(s) we just asked for
+        self.confirming = False
+        self.options: list = []     # choices we just listed (times / delivery windows)
+        self.last_question = None
+
+    # -- tool helper: every data lookup / action goes through tools.py
+    def tool(self, name: str, **args):
+        result, is_error = run_tool(name, args)
+        if self.on_tool:
+            self.on_tool(name, args, result, is_error)
+        return json.loads(result), is_error
+
+    # -- entry point
+    def chat(self, user_text: str, on_tool=None) -> str:
+        self.on_tool = on_tool
+        raw = user_text.strip()
+        t = raw.lower()
+
+        if _has_word(t, ["start over", "cancel", "reset"]):
+            self.reset()
+            return "No problem, I've cleared that. Do you need a clinic appointment or a flower order?"
+
+        # booking lookup: "check order 3", "status of appointment #2"
+        m = re.search(r"\b(appointment|order|booking)\b\D{0,15}#?\s*(\d+)\b", t)
+        if m and _has_word(t, ["check", "status", "show", "find", "look", "my", "details"]):
+            kind = "order" if m[1] == "order" else "appointment"
+            data, err = self.tool("get_booking", kind=kind, booking_id=int(m[2]))
+            if err:
+                return f"I couldn't find {kind} #{m[2]}."
+            if kind == "order":
+                items = ", ".join(f"{i['quantity']} {i['flower']}" for i in json.loads(data["items_json"]))
+                return (f"Order #{data['id']} for {data['customer_name']}: {items}, Rs {data['total']:.0f}, "
+                        f"delivery {data['delivery_date']} ({data['delivery_slot']}) to {data['address']}.")
+            doc = next(d for d in self.tool("list_doctors")[0]["doctors"] if d["id"] == data["doctor_id"])
+            return (f"Appointment #{data['id']} for {data['patient_name']} with {doc['name']} "
+                    f"on {data['date']} at {data['time']} ({data['reason']}).")
+
+        # confirmation step
+        if self.confirming:
+            words = set(re.findall(r"[a-z']+", t))
+            if t in YES or (words & YES and not words & NO):
+                return self._book()
+            self.confirming = False
+            changed = self._extract(raw, t)
+            if not changed:
+                return "Sure, what would you like to change?"
+
+        # 1. intent detection
+        clinic, florist = _has_word(t, CLINIC_WORDS), _has_word(t, FLORIST_WORDS)
+        answering = self.asked in ("name_phone", "address", "card", "reason")
+        if clinic != florist and not (self.domain and answering):
+            new = "clinic" if clinic else "florist"
+            if self.domain and new != self.domain:  # user switched business: start fresh
+                self.reset()
+            self.domain = new
+        if not self.domain:
+            if _has_word(t, ["hi", "hello", "hey", "help"]) and len(t.split()) <= 3:
+                return ("Hi! I can book a doctor's appointment at CityCare Clinic or a flower "
+                        "delivery from Petal & Stem Florist. What do you need?")
+            return ("Happy to help! Is this a doctor's appointment at CityCare Clinic, "
+                    "or a flower order from Petal & Stem Florist?")
+
+        # 2. slot extraction, 3-5. ask / confirm
+        if not self.confirming:
+            self._extract(raw, t)
+        return self._next_step()
+
+    # ---------------------------------------------------------- extraction
+    def _extract(self, raw: str, t: str) -> bool:
+        before = json.dumps(self.s, sort_keys=True, default=str)
+        if self.asked in ("address", "card", "reason"):  # free-text answer: don't mine it for dates etc.
+            self._free_text(raw, t)
+            return json.dumps(self.s, sort_keys=True, default=str) != before
+        d = parse_date(t)
+        if d:
+            self.s["date"] = d.isoformat()
+        phone = parse_phone(raw)
+        if phone:
+            self.s["phone"] = phone
+        name = parse_name(raw)
+        if name:
+            self.s["name"] = name
+        if self.domain == "clinic":
+            self._extract_clinic(t)
+        elif self.domain == "florist":
+            self._extract_florist(raw, t)
+        self._free_text(raw, t)
+        return json.dumps(self.s, sort_keys=True, default=str) != before
+
+    def _extract_clinic(self, t: str) -> None:
+        doctors = self.tool("list_doctors")[0]["doctors"] if "doctor" not in self.s or "dr" in t else None
+        if doctors:
+            for doc in doctors:  # by name: "Dr. Mehta", "rao"
+                last = doc["name"].split()[-1].lower()
+                first = doc["name"].split()[1].lower()
+                if re.search(rf"\b({last}|{first})\b", t):
+                    self.s["doctor"] = doc
+            if "doctor" not in self.s:
+                for spec, words in SPECIALTY_WORDS.items():
+                    if _has_word(t, words) or spec.lower() in t:
+                        self.s["doctor"] = next(x for x in doctors if x["specialty"] == spec)
+                        self.s.setdefault("reason", next((w for w in SYMPTOMS if _has_word(t, [w])),
+                                                         "Consultation"))
+                        break
+        tm = parse_time(t)
+        if not tm and self.asked == "time":
+            h = bare_hour(t)
+            tm = f"{h:02d}:00" if h is not None else pick_option(t, self.options)
+        if tm:
+            self.s["time"] = tm
+
+    def _extract_florist(self, raw: str, t: str) -> None:
+        catalog = self.tool("list_flowers")[0]["flowers"] if FLOWER_RE.search(t) else []
+        items = self.s.setdefault("items", {})
+        for flower, qty in parse_flowers(t, catalog):
+            items[flower["id"]] = {"flower": flower, "qty": qty or items.get(flower["id"], {}).get("qty")}
+        # "white ones, 10" answers "how many red roses?": switch colour, then take the number
+        if self.asked == "qty":
+            color = re.search(r"\b(red|white|yellow|purple|pink)\b", t)
+            if color:
+                catalog = self.tool("list_flowers")[0]["flowers"]
+                for fid, it in list(items.items()):
+                    if it["qty"] is None:
+                        alt = next((f for f in catalog if f["name"] == it["flower"]["name"]
+                                    and f["color"].lower() == color[1]), None)
+                        if alt and alt["id"] != fid:
+                            del items[fid]
+                            items[alt["id"]] = {"flower": alt, "qty": None}
+            m = re.search(r"\b(\d+)\b", t) or None
+            q = int(m[1]) if m else next((v for k, v in NUM_WORDS.items() if _has_word(t, [k])), None)
+            for it in items.values():
+                if it["qty"] is None and q:
+                    it["qty"] = q
+        slot = next((s for s in DELIVERY_SLOTS if s in t), None)
+        h = parse_window(t)
+        if h is None and self.asked == "slot":
+            h = bare_hour(t)
+        if not slot and h is not None:
+            slot = next((s for s in DELIVERY_SLOTS if int(s[:2]) <= h < int(s[6:8])), None)
+        if not slot and self.asked == "slot":
+            slot = pick_option(t, self.options)
+        if not slot:
+            tm = parse_time(t)
+            slot = {"morning": DELIVERY_SLOTS[0], "afternoon": DELIVERY_SLOTS[1],
+                    "evening": DELIVERY_SLOTS[2], "night": DELIVERY_SLOTS[3]}.get(tm)
+            if tm and ":" in tm:
+                h = int(tm[:2])
+                slot = next((s for s in DELIVERY_SLOTS if int(s[:2]) <= h < int(s[6:8])), None)
+        if slot:
+            self.s["slot"] = slot
+        m = re.search(r"(?:address is|address\s*:)\s+(.{5,})", raw, re.I)
+        if m:
+            self.s["address"] = m[1].strip()
+        m = re.search(r"(?:card (?:says|should say|message is)|message\s*:)\s+(.+)", raw, re.I)
+        if m:
+            self.s["card"] = m[1].strip().strip('"')
+
+    def _free_text(self, raw: str, t: str) -> None:
+        """If we asked for a free-text detail, take the answer as that detail."""
+        if self.asked == "name_phone" and "name" not in self.s:
+            rest = re.sub(r"(\+?\d[\d\s-]{8,}\d)", " ", raw)
+            rest = re.sub(r"(?i)\b(i am|i'm|it's|its|name|my|phone|number|is|and)\b|[,.:;!]", " ", rest)
+            words = rest.split()
+            if 1 <= len(words) <= 4 and all(w.isalpha() for w in words):
+                self.s["name"] = " ".join(words).title()
+        elif self.asked == "address" and "address" not in self.s and len(raw) >= 5:
+            self.s["address"] = re.sub(r"(?i)^\s*(?:the\s+)?address\s*(?:is)?\s*:?\s*", "", raw) or raw
+        elif self.asked == "card" and "card" not in self.s:
+            self.s["card"] = "" if t in NO or t in {"none", "skip", "no message", "no thanks", "nothing"} else raw
+        elif self.asked == "reason" and "reason" not in self.s:
+            self.s["reason"] = raw
+
+    # ---------------------------------------------------------- decide next step
+    def _next_step(self) -> str:
+        return self._clinic_step() if self.domain == "clinic" else self._florist_step()
+
+    def _ask(self, slot: str, text: str, options=None) -> str:
+        repeat = slot == self.asked and text == self.last_question
+        self.asked, self.last_question = slot, text
+        self.options = options or []
+        if repeat:
+            hint = " (for example 'the first one'" + (f" or '{self.options[0]}')" if self.options else ")")
+            return "Sorry, I didn't catch that. " + text + (hint if self.options else "")
+        return text
+
+    def _clinic_step(self) -> str:
+        s = self.s
+        if "doctor" not in s:
+            docs = self.tool("list_doctors")[0]["doctors"]
+            lst = "\n".join(f"  - {d['name']} - {d['specialty']}" for d in docs)
+            return self._ask("doctor", "Sure, a clinic appointment. What's the problem, or which doctor "
+                                       f"would you like to see?\n{lst}")
+        doc = s["doctor"]
+        if "date" not in s:
+            return self._ask("date", f"{doc['name']} ({doc['specialty']}) works {doc['working_days']}. "
+                                     "Which date would you like?")
+        slots, err = self.tool("get_available_slots", doctor_id=doc["id"], date=s["date"])
+        if err:
+            s.pop("date")
+            return self._ask("date", f"{slots['error']} Which other date works?")
+        free = slots["available_slots"]
+        nice = date.fromisoformat(s["date"]).strftime("%A, %d %b")
+        if not free:
+            s.pop("date")
+            return self._ask("date", f"{doc['name']} isn't available on {nice}. "
+                                     f"They work {doc['working_days']}. Pick another date?")
+        tm = s.get("time")
+        ranges = {"morning": ("00", "12"), "afternoon": ("12", "17"), "evening": ("16", "24"), "night": ("16", "24")}
+        if tm in ranges:
+            lo, hi = ranges[tm]
+            pick = [x for x in free if lo <= x[:2] < hi]
+            s["time"] = tm = pick[0] if pick else None
+        if not tm or tm not in free:
+            s.pop("time", None)
+            pre = f"{tm} is taken. " if tm else ""
+            return self._ask("time", f"{pre}Free times with {doc['name']} on {nice}: {', '.join(free)}. "
+                                     "Which time suits you?", options=free)
+        if "name" not in s or "phone" not in s:
+            need = " and ".join(x for x in ("name", "phone number") if x.split()[0] not in s)
+            return self._ask("name_phone", f"Great, {tm} on {nice} is free. Could I have the patient's {need}?")
+        if "reason" not in s:
+            return self._ask("reason", "Briefly, what's the reason for the visit?")
+        self.confirming, self.asked = True, None
+        return (f"Please confirm:\n  - Patient: {s['name']} ({s['phone']})\n  - Doctor: {doc['name']} "
+                f"({doc['specialty']})\n  - When: {nice} at {tm}\n  - Reason: {s['reason']}\nShall I book it? (yes/no)")
+
+    def _florist_step(self) -> str:
+        s = self.s
+        items = s.get("items") or {}
+        if not items:
+            cat = self.tool("list_flowers")[0]["flowers"]
+            lst = "\n".join(f"  - {f['color']} {f['name']} - Rs {f['price_per_stem']:.0f}/stem" for f in cat)
+            return self._ask("items", f"Lovely! Which flowers and how many?\n{lst}")
+        missing = [it["flower"] for it in items.values() if not it["qty"]]
+        if missing:
+            f = missing[0]
+            return self._ask("qty", f"How many {f['color'].lower()} {f['name'].lower()}s would you like?")
+        if "date" not in s:
+            return self._ask("date", "Which date should we deliver?")
+        slots, err = self.tool("check_delivery_slots", date=s["date"])
+        if err:
+            s.pop("date")
+            return self._ask("date", f"{slots['error']} Which other date?")
+        nice = date.fromisoformat(s["date"]).strftime("%A, %d %b")
+        if s.get("slot") not in slots["available_slots"]:
+            s.pop("slot", None)
+            return self._ask("slot", f"Delivery windows on {nice}: {', '.join(slots['available_slots'])}. "
+                                     "Which one?", options=slots["available_slots"])
+        if "address" not in s:
+            return self._ask("address", "What's the delivery address?")
+        if "name" not in s or "phone" not in s:
+            need = " and ".join(x for x in ("name", "phone number") if x.split()[0] not in s)
+            return self._ask("name_phone", f"And your {need}?")
+        if "card" not in s:
+            return self._ask("card", "Would you like a message on the card? (type it, or say 'no')")
+        total = sum(it["qty"] * it["flower"]["price_per_stem"] for it in items.values())
+        lines = ", ".join(f"{it['qty']} {it['flower']['color']} {it['flower']['name']}" for it in items.values())
+        self.confirming, self.asked = True, None
+        return (f"Please confirm:\n  - Flowers: {lines}\n  - Total: Rs {total:.0f}\n  - Delivery: {nice}, "
+                f"{s['slot']}\n  - Address: {s['address']}\n  - Customer: {s['name']} ({s['phone']})\n"
+                f"  - Card: {s['card'] or '(none)'}\nShall I place the order? (yes/no)")
+
+    # ---------------------------------------------------------- action
+    def _book(self) -> str:
+        s, self.confirming = self.s, False
+        if self.domain == "clinic":
+            data, err = self.tool("book_appointment", patient_name=s["name"], phone=s["phone"],
+                                  doctor_id=s["doctor"]["id"], date=s["date"], time=s["time"],
+                                  reason=s["reason"])
+            if err:
+                s.pop("time", None)
+                return f"Sorry: {data['error']}\n" + self._next_step()
+            self.reset()
+            return (f"Booked! Appointment #{data['appointment_id']} with {data['doctor']} on "
+                    f"{data['date']} at {data['time']}. Please arrive 10 minutes early.")
+        items = [{"flower_id": fid, "quantity": it["qty"]} for fid, it in s["items"].items()]
+        data, err = self.tool("place_order", customer_name=s["name"], phone=s["phone"], items=items,
+                              delivery_date=s["date"], delivery_slot=s["slot"], address=s["address"],
+                              card_message=s["card"])
+        if err:
+            return f"Sorry: {data['error']} What would you like to change?"
+        self.reset()
+        return (f"Order placed! Order #{data['order_id']}, total Rs {data['total_inr']:.0f}, "
+                f"delivering {data['delivery_date']} ({data['delivery_slot']}).")

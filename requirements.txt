@@ -1,0 +1,4 @@
+# agent.py needs only the standard library.
+# These are for the web UI and .env support:
+streamlit
+python-dotenv
