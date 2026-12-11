@@ -149,4 +149,4 @@ Dates are `YYYY-MM-DD` and times are 24-hour `HH:MM`. Every handler checks its i
 | Doctors, products and stock are hard-coded. | Load them from a database or a config file. |
 | Uses the machine's local time zone. | Store a time zone for each business. |
 | History grows without limit in very long sessions. | Enable compaction, or start a new session. |
-| No automated tests in the repo. | Add pytest tests for the handlers, and agent-loop tests with a fake client (as was done by hand during development). |
+| Phone numbers must match exactly (`98765 43210` and `9876543210` are different). | Store and search only the digits. |

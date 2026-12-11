@@ -1,6 +1,7 @@
 """Flower shop ordering: catalogue, delivery slots, place / find / cancel orders."""
 
-from datetime import date, datetime, timedelta
+from collections import Counter
+from datetime import date, datetime, time, timedelta
 
 from domain import Domain
 from store import JsonStore
@@ -40,8 +41,12 @@ def _open_slots(day: date) -> list[str]:
     if day != date.today():
         return list(DELIVERY_SLOTS)
     # Same day: a slot needs at least 2 hours to prepare the flowers.
-    cutoff = (datetime.now() + timedelta(hours=2)).strftime("%H:%M")
-    return [name for name, window in DELIVERY_SLOTS.items() if window[:5] >= cutoff]
+    # Compare full datetimes, not "HH:MM" text, so a cutoff after midnight works.
+    cutoff = datetime.now() + timedelta(hours=2)
+    return [
+        name for name, window in DELIVERY_SLOTS.items()
+        if datetime.combine(day, time.fromisoformat(window[:5])) >= cutoff
+    ]
 
 
 def _reserved(product_id: str) -> int:
@@ -82,15 +87,22 @@ def place_order(items: list[dict], customer_name: str, phone: str, delivery_addr
     if delivery_slot not in _open_slots(day):
         raise ValueError(f"Slot '{delivery_slot}' is not available on {delivery_date}. Check get_delivery_slots.")
 
+    for item in items:
+        if item["product_id"] not in CATALOG:
+            raise ValueError(f"Unknown product_id '{item['product_id']}'. Call list_products first.")
+        if item["quantity"] < 1:
+            raise ValueError("Quantity must be at least 1.")
+    # Check stock per product, adding up lines that repeat the same product.
+    wanted = Counter()
+    for item in items:
+        wanted[item["product_id"]] += item["quantity"]
+    for pid, qty in wanted.items():
+        if qty > _available(pid):
+            raise ValueError(f"Only {_available(pid)} of {CATALOG[pid]['name']} left in stock.")
+
     lines, subtotal = [], 0
     for item in items:
         pid, qty = item["product_id"], item["quantity"]
-        if pid not in CATALOG:
-            raise ValueError(f"Unknown product_id '{pid}'. Call list_products first.")
-        if qty < 1:
-            raise ValueError("Quantity must be at least 1.")
-        if qty > _available(pid):
-            raise ValueError(f"Only {_available(pid)} of {CATALOG[pid]['name']} left in stock.")
         line_total = CATALOG[pid]["price_inr"] * qty
         subtotal += line_total
         lines.append({"product_id": pid, "name": CATALOG[pid]["name"], "quantity": qty, "line_total_inr": line_total})

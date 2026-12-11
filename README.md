@@ -25,6 +25,15 @@ The key is read from `.env` at start-up. `.env` is git-ignored, so never commit 
 | `domains/flower_shop.py` | Catalogue and stock, delivery slots, place / find / cancel orders. |
 | `store.py` | Saves bookings to `data/*.json`. |
 
-Requirements and use cases are in [docs/](docs/README.md).
+Requirements, use cases and test cases are in [docs/](docs/README.md).
+
+### Tests
+
+```powershell
+pip install -r requirements-dev.txt
+python -m pytest            # offline: fixed clock, fake Claude, about 1 second
+```
+
+Run this before every commit. Live end-to-end tests against the real API are skipped by default; see [docs/test-cases.md](docs/test-cases.md).
 
 To add a new kind of booking (salon, restaurant table...), write a new file in `domains/` that builds a `Domain`, and add it to `DOMAINS` in `main.py`. The agent loop stays the same.
