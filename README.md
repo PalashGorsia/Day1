@@ -1,5 +1,7 @@
 # Booking agent: clinic appointments and florist orders
 
+Live Link: https://mundanely-harbourless-fran.ngrok-free.dev/
+
 An interactive agent built as in the 11 Dec session:
 
 - **Brain**: a language model understands what the person wants: Claude (`claude-opus-5-5`, default) or a free model (Ollama, Groq, Gemini, OpenRouter). See *Choosing the model*.
