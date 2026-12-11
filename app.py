@@ -85,8 +85,11 @@ def understood_line(state: dict) -> str:
     if u.get("source") == "llm":
         return f'<p class="status">🧠 Understood by LLM · intent: <b>{html.escape(str(u.get("intent")))}</b></p>'
     if u.get("source") == "rules":
-        why = "LLM unavailable, used" if state.get("nlu") else "Understood by"
-        return f'<p class="status">📏 {why} keyword rules</p>'
+        nlu = state.get("nlu")
+        if nlu and nlu.last_error:
+            return (f'<p class="status">📏 LLM unavailable, used keyword rules<br>'
+                    f'<small>{html.escape(nlu.last_error[:140])}</small></p>')
+        return '<p class="status">📏 Understood by keyword rules</p>'
     return ""
 
 

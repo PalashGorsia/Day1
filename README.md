@@ -27,7 +27,7 @@ deterministic code, so the agent can't invent a doctor, a price or a booking.
 ### Brain modes (`BRAIN` in `.env`)
 | Mode | What happens |
 |---|---|
-| `hybrid` (default) | The LLM understands, the rules decide, the tools execute. Uses Claude if `ANTHROPIC_API_KEY` is set, otherwise Ollama if it's running, otherwise offline keyword rules |
+| `hybrid` (default) | The LLM understands, the rules decide, the tools execute. Uses Claude if `ANTHROPIC_API_KEY` is set, else Gemini if `GEMINI_API_KEY` is set, else Ollama if it's running, else offline keyword rules |
 | `rules` | Offline keyword understanding only: no LLM, no internet, no key |
 | `ollama` | The LLM runs the whole tool-calling loop itself (needs Ollama) |
 
@@ -57,7 +57,7 @@ The tools enforce the business rules themselves: no past dates, doctor working d
 | File | What it does |
 |---|---|
 | `agent.py` | Picks the brain, runs the agent loop (LLM mode), terminal chat |
-| `nlu.py` | LLM understanding layer: prompt, JSON schema, Claude and Ollama providers |
+| `nlu.py` | LLM understanding layer: prompt, JSON schema, Claude / Gemini / Ollama providers |
 | `rule_brain.py` | Deterministic flow (slots, follow-ups, confirmation) and the offline keyword fallback |
 | `tools.py` | Tool functions and the JSON schemas the LLM sees |
 | `db.py` | SQLite schema and seed data (doctors, flowers, slots) |
@@ -74,7 +74,8 @@ Web UI:
 pip install -r requirements.txt
 streamlit run app.py         # http://localhost:8501
 ```
-Optional settings go in `.env` (see `.env.example`): `BRAIN`, `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `MODEL`, `OLLAMA_URL`.
+Optional settings go in `.env` (see `.env.example`): `BRAIN`, `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `MODEL`, `OLLAMA_URL`.
+`.env` is read automatically (no extra packages) and is git-ignored, so keys never get committed.
 
 ## Try it
 | Scenario | Say |

@@ -4,8 +4,9 @@ decides what to ask next and the tools in tools.py execute.
 
     user text ──► LLM (understand) ──► JSON {intent, details} ──► rules decide ──► tools act
 
-Providers (picked automatically, override with LLM_PROVIDER=anthropic|ollama|none):
+Providers (picked automatically in this order, override with LLM_PROVIDER=anthropic|gemini|ollama|none):
   anthropic  needs ANTHROPIC_API_KEY (pip install anthropic)
+  gemini     needs GEMINI_API_KEY (no extra packages: plain HTTPS)
   ollama     needs Ollama running locally (no key)
 If none is available, rule_brain falls back to its offline keyword understanding.
 """
@@ -120,6 +121,36 @@ def build_user_prompt(text: str, ctx: dict) -> str:
             f"User's latest message: {text}")
 
 
+def to_gemini_schema(node):
+    """Gemini's responseSchema is an OpenAPI subset: uppercase types, 'nullable' instead of
+    ['x', 'null'], no additionalProperties, and enums without null."""
+    if isinstance(node, list):
+        return [to_gemini_schema(n) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out = {}
+    for key, val in node.items():
+        if key == "additionalProperties":
+            continue
+        if key == "type":
+            types = val if isinstance(val, list) else [val]
+            real = [t for t in types if t != "null"]
+            out["type"] = real[0].upper()
+            if "null" in types:
+                out["nullable"] = True
+        elif key == "enum":
+            out["enum"] = [v for v in val if v is not None]
+            out["format"] = "enum"
+        elif key in ("properties",):
+            out[key] = {k: to_gemini_schema(v) for k, v in val.items()}
+        else:
+            out[key] = to_gemini_schema(val)
+    return out
+
+
+GEMINI_SCHEMA = to_gemini_schema(SCHEMA)
+
+
 class LLMUnderstanding:
     def __init__(self, provider: str, model: str) -> None:
         self.provider, self.model = provider, model
@@ -138,8 +169,8 @@ class LLMUnderstanding:
     def understand(self, text: str, ctx: dict):
         """Returns the parsed dict, or None if the LLM is unavailable (caller falls back to rules)."""
         try:
-            data = (self._anthropic if self.provider == "anthropic" else self._ollama)(
-                build_user_prompt(text, ctx))
+            call = {"anthropic": self._anthropic, "gemini": self._gemini, "ollama": self._ollama}[self.provider]
+            data = call(build_user_prompt(text, ctx))
             if not isinstance(data, dict) or data.get("intent") not in INTENTS:
                 raise ValueError(f"unexpected output: {data!r:.200}")
             self.last_error = None
@@ -159,6 +190,32 @@ class LLMUnderstanding:
         if resp.stop_reason == "refusal":
             raise ValueError("model declined")
         return json.loads(next(b.text for b in resp.content if b.type == "text"))
+
+    def _gemini(self, user_prompt: str) -> dict:
+        base = os.getenv("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com")
+        body = json.dumps({
+            "system_instruction": {"parts": [{"text": self.system}]},
+            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+            "generationConfig": {"temperature": 0, "responseMimeType": "application/json",
+                                 "responseSchema": GEMINI_SCHEMA},
+        }).encode()
+        req = urllib.request.Request(
+            f"{base}/v1beta/models/{self.model}:generateContent", data=body,
+            headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                resp = json.loads(r.read())
+        except urllib.error.HTTPError as e:  # surface Google's message (bad key, wrong model, quota...)
+            try:
+                msg = json.loads(e.read())["error"]["message"]
+            except Exception:
+                msg = e.reason
+            raise RuntimeError(f"Gemini HTTP {e.code}: {msg}") from None
+        cand = (resp.get("candidates") or [{}])[0]
+        parts = cand.get("content", {}).get("parts") or []
+        if not parts:
+            raise ValueError(f"Gemini returned no content (finishReason={cand.get('finishReason')})")
+        return json.loads("".join(p.get("text", "") for p in parts))
 
     def _ollama(self, user_prompt: str) -> dict:
         body = json.dumps({
@@ -192,6 +249,8 @@ def make_nlu():
         except ImportError:
             if choice == "anthropic":
                 raise
+    if choice in ("gemini", "auto") and os.getenv("GEMINI_API_KEY"):
+        return LLMUnderstanding("gemini", os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
     if choice in ("ollama", "auto") and _ollama_up():
         return LLMUnderstanding("ollama", os.getenv("MODEL", "qwen2.5:7b"))
     return None

@@ -22,11 +22,20 @@ from nlu import make_nlu
 from rule_brain import RuleBrain
 from tools import TOOL_SCHEMAS, run_tool
 
-try:  # optional: read settings from .env if python-dotenv is installed
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
+def load_env_file(path: str = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")) -> None:
+    """Read KEY=value lines from .env (no extra packages). Real environment variables win."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+load_env_file()
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.getenv("MODEL", "qwen2.5:7b")
@@ -182,6 +191,9 @@ def main() -> None:
         except OllamaError as e:
             print(f"Agent: {e}\n")
             continue
+        nlu = agent.rules.nlu if agent.rules else None
+        if nlu and nlu.last_error:  # LLM failed for this message: say why, rules answered instead
+            print(f"   [LLM unavailable, used offline rules: {nlu.last_error[:160]}]")
         print(f"Agent: {reply}\n")
 
 
