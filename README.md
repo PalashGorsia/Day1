@@ -9,10 +9,22 @@ Built with the **OpenAI Agents SDK for TypeScript** (`@openai/agents`), SQLite a
 ## Quick start
 
 ```bash
-cp .env.example .env        # add OPENAI_API_KEY (or configure another provider, see below)
 npm install
+# create a .env file in the project root (it is git-ignored), see "Configuration" below
 npm run dev                 # chat in the terminal
 npm test                    # 48 offline tests, no API key needed
+```
+
+### Configuration (`.env`)
+
+```bash
+MODEL_PROVIDER=openai          # openai | aisdk
+OPENAI_API_KEY=                # your key; never commit it
+MODEL=gpt-4o-mini              # empty = SDK default
+GUARDRAIL_MODEL=gpt-4o-mini    # cheaper model for the guardrail classifiers
+FLORIST_DB=./data/florist.db   # created and seeded on first run
+FLORIST_NOW=                   # pin the shop clock, e.g. 2026-12-11T09:00 (empty = real time)
+TONE_GUARDRAIL=on              # off = skip the LLM tone reviewer
 ```
 
 Useful CLI commands: `/whoami 555-0101` (Priya, who has a cat), `/whoami 555-0102` (Daniel, pollen allergy),
