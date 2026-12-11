@@ -11,7 +11,9 @@ interface Props {
 export function ChatWindow({ messages, busy, error, onSend }: Props) {
   const [text, setText] = useState('');
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [messages, busy]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, busy]);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
