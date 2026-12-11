@@ -1,0 +1,3 @@
+# Your own API, reachable from generated code as api.request({ method, path, body }). The token never enters generated code.
+API_BASE_URL=https://api.example.com
+API_TOKEN=

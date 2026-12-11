@@ -1,0 +1,23 @@
+{
+  "name": "chat-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "temporal": "docker run --rm -p 7233:7233 -p 8233:8233 temporalio/temporal server start-dev --ip 0.0.0.0",
+    "sandbox": "wrangler dev --config sandbox/wrangler.jsonc",
+    "start": "tsx --env-file=.env src/main.ts",
+    "check": "tsx src/check.ts"
+  },
+  "dependencies": {
+    "@temporalio/client": "^1.28.0",
+    "@temporalio/worker": "^1.28.0",
+    "@temporalio/workflow": "^1.28.0",
+    "openai": "^7.72.0"
+  },
+  "devDependencies": {
+    "@cloudflare/codemode": "^0.5.7",
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "tsx": "^4.23.15",
+    "wrangler": "^4.173.1"
+  }
+}
