@@ -1,0 +1,14 @@
+{
+  "Playbooks": [
+    {
+      "Name": "book-appointment",
+      "Trigger": "book",
+      "Steps": [
+        { "Capability": "find-doctor",    "MaxRetries": 1, "Compensatable": false },
+        { "Capability": "check-coverage", "MaxRetries": 1, "Compensatable": false },
+        { "Capability": "book-slot",      "MaxRetries": 1, "Compensatable": true  },
+        { "Capability": "notify-patient", "MaxRetries": 2, "Compensatable": false }
+      ]
+    }
+  ]
+}

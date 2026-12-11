@@ -1,0 +1,25 @@
+@host = http://localhost:5000
+
+### 1. Happy path with a delegation loop-back
+# Basic plan: Dr. Mehta (out of network) is found first, eligibility says "not covered",
+# the orchestrator loops back to find-doctor with an in-network hint, then books Dr. Rao.
+POST {{host}}/appointments
+Content-Type: application/json
+
+{ "patientId": "P-1001", "specialty": "cardiology", "plan": "basic" }
+
+### 2. Saga compensation
+# Notification fails 3 times (1 attempt + 2 retries), so the workflow fails and the booking is released.
+POST {{host}}/appointments
+Content-Type: application/json
+
+{ "patientId": "P-1002", "specialty": "cardiology", "plan": "premium", "simulateNotifyFailure": true }
+
+### 3. No doctor available: the step fails after its retry, nothing to compensate
+POST {{host}}/appointments
+Content-Type: application/json
+
+{ "patientId": "P-1003", "specialty": "neurology", "plan": "basic" }
+
+### 4. Audit trail (paste a workflowId from a response above)
+GET {{host}}/workflows/00000000-0000-0000-0000-000000000000/audit
