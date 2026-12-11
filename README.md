@@ -49,7 +49,8 @@ The tools enforce the business rules themselves: no past dates, doctor working d
 | `rule_brain.py` | Offline brain: intent detection, slot filling, follow-ups, confirmation |
 | `tools.py` | Tool functions and the JSON schemas the LLM sees |
 | `db.py` | SQLite schema and seed data (doctors, flowers, slots) |
-| `app.py` | Streamlit web chat that shows each tool call |
+| `app.py` | Streamlit web chat: liquid-glass UI, live Agent Inspector (detected intent, collected and missing details), clickable examples, tool-call log |
+| `ui_theme.py` | Liquid-glass CSS and the pointer-tracking effects |
 
 ## Run
 ```powershell

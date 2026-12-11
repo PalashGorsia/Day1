@@ -1,41 +1,138 @@
-"""Streamlit chat UI for the booking agent.  Run:  streamlit run app.py"""
+"""Liquid-glass Streamlit chat UI for the booking agent.  Run:  streamlit run app.py"""
+import html
 import json
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from agent import BookingAgent, OllamaError
+from ui_theme import GLASS_CSS, GLASS_JS
 
-st.set_page_config(page_title="Booking Agent", page_icon="📅")
-st.title("📅 Booking Agent")
-if "agent" not in st.session_state:
-    st.session_state.agent = BookingAgent()
-    st.session_state.chat = []  # (role, text, tool_logs)
-st.caption("CityCare Clinic appointments · Petal & Stem Florist orders · "
-           f"brain: {st.session_state.agent.brain_name}")
+st.set_page_config(page_title="Booking Agent", page_icon="✨", layout="centered")
+st.markdown(GLASS_CSS, unsafe_allow_html=True)
+components.html(GLASS_JS, height=0)
 
-with st.sidebar:
-    st.subheader("Try saying")
-    st.markdown("- I need to see a dentist tomorrow\n"
-                "- Send 12 red roses to my mom on Friday\n"
-                "- I want to book something\n"
-                "- Check my appointment #1")
-    if st.button("New conversation"):
-        st.session_state.agent.reset()
-        st.session_state.chat = []
-        st.rerun()
-    show_tools = st.toggle("Show tool calls", value=True)
+ss = st.session_state
+if "agent" not in ss:
+    ss.agent = BookingAgent()
+    ss.chat = []  # (role, text, tool_logs)
+agent: BookingAgent = ss.agent
 
-for role, text, logs in st.session_state.chat:
-    with st.chat_message(role):
-        if logs and show_tools:
-            with st.expander(f"🔧 {len(logs)} tool call(s)"):
-                for line in logs:
-                    st.code(line, language="text")
-        st.markdown(text)
+EXAMPLES = [
+    ("🦷", "I have a toothache, need to see someone tomorrow morning"),
+    ("💐", "Send 12 red roses to my mom on Friday"),
+    ("🤔", "I want to book something"),
+    ("🔎", "Check my appointment #1"),
+]
+FIELD_LABELS = {
+    "clinic": [("doctor", "Doctor"), ("date", "Date"), ("time", "Time"), ("name", "Patient"),
+               ("phone", "Phone"), ("reason", "Reason")],
+    "florist": [("items", "Flowers"), ("date", "Delivery date"), ("slot", "Window"),
+                ("address", "Address"), ("name", "Customer"), ("phone", "Phone"), ("card", "Card")],
+}
+ASKED_FIELDS = {"doctor": ["doctor"], "date": ["date"], "time": ["time"], "name_phone": ["name", "phone"],
+                "reason": ["reason"], "items": ["items"], "qty": ["items"], "slot": ["slot"],
+                "address": ["address"], "card": ["card"]}
 
-if prompt := st.chat_input("How can I help?"):
-    st.session_state.chat.append(("user", prompt, []))
-    with st.chat_message("user"):
+
+def queue(text: str) -> None:
+    ss.queued = text
+
+
+def new_conversation() -> None:
+    agent.reset()
+    ss.chat = []
+
+
+def brain_state() -> dict:
+    """What the agent currently knows (only the rule brain exposes its memory)."""
+    rb = agent.rules
+    if not rb:
+        return {"domain": None, "llm": True}
+    return {"domain": rb.domain, "s": rb.s, "asked": rb.asked, "confirming": rb.confirming, "llm": False}
+
+
+def fmt_value(key: str, s: dict):
+    v = s.get(key)
+    if key == "doctor" and v:
+        return f"{v['name'].replace('Dr. ', 'Dr ')}"
+    if key == "items":
+        items = [it for it in (v or {}).values()]
+        if not items:
+            return None
+        return ", ".join(f"{it['qty'] or '?'} {it['flower']['color']} {it['flower']['name']}" for it in items)
+    if key == "card" and v == "":
+        return "(none)"
+    return v
+
+
+def render_hero(domain) -> str:
+    def card(kind, icon, title, sub):
+        active = " active" if domain == kind else ""
+        return (f'<div class="biz {kind}{active}"><b><span class="dot"></span>{icon} {title}</b>'
+                f"<small>{sub}</small></div>")
+    return ('<div class="hero"><h1>Booking Agent</h1>'
+            "<p>One conversation · two businesses · real tools</p>"
+            '<div class="biz-row">'
+            + card("clinic", "🩺", "CityCare Clinic", "Doctor appointments")
+            + card("florist", "💐", "Petal &amp; Stem", "Flower deliveries")
+            + "</div></div>")
+
+
+def render_inspector(state: dict) -> str:
+    if state["llm"]:
+        return ('<div class="inspector"><span class="pill">🧠 LLM brain</span>'
+                f'<p class="status">{html.escape(agent.brain_name)} reasons over the tools directly.</p></div>')
+    domain = state["domain"]
+    if not domain:
+        return ('<div class="inspector"><span class="pill">🧭 Detecting intent…</span>'
+                '<p class="status">Waiting to learn whether this is the clinic or the florist.</p></div>')
+    s, fields = state["s"], FIELD_LABELS[domain]
+    asking = ASKED_FIELDS.get(state["asked"] or "", [])
+    rows, filled = [], 0
+    for key, label in fields:
+        val = fmt_value(key, s)
+        if val:
+            filled += 1
+            rows.append(f'<div class="row"><span>{label}</span><span class="val">{html.escape(str(val))}</span></div>')
+        else:
+            cls = " asking" if key in asking else ""
+            hint = "asking now…" if key in asking else "missing"
+            rows.append(f'<div class="row{cls}"><span>{label}</span><span class="missing">{hint}</span></div>')
+    pct = int(filled / len(fields) * 100)
+    pill = ('<span class="pill clinic">🩺 Clinic</span>' if domain == "clinic"
+            else '<span class="pill florist">💐 Florist</span>')
+    status = ("✅ All details collected. Waiting for your <b>yes</b>." if state["confirming"]
+              else f"{filled}/{len(fields)} details collected")
+    return (f'<div class="inspector">{pill}<div class="bar"><i style="width:{pct}%"></i></div>'
+            + "".join(rows) + f'<p class="status">{status}</p></div>')
+
+
+def show_logs(logs: list) -> None:
+    if logs and ss.get("show_tools", True):
+        with st.expander(f"🛠️ {len(logs)} tool call(s)"):
+            for line in logs:
+                st.code(line, language="text")
+
+
+def as_markdown(text: str) -> str:
+    return text.replace("\n", "  \n")
+
+
+# ---------------------------------------------------------------- page
+hero = st.empty()
+
+for role, text, logs in ss.chat:
+    with st.chat_message(role, avatar="🧑" if role == "user" else "✨"):
+        show_logs(logs)
+        st.markdown(as_markdown(text))
+
+typed = st.chat_input("Ask for an appointment or a bouquet…")
+prompt = typed or ss.pop("queued", None)
+
+if prompt:
+    ss.chat.append(("user", prompt, []))
+    with st.chat_message("user", avatar="🧑"):
         st.markdown(prompt)
 
     logs: list[str] = []
@@ -44,15 +141,26 @@ if prompt := st.chat_input("How can I help?"):
         mark = "❌" if is_error else "✅"
         logs.append(f"{mark} {name}({json.dumps(args)})\n→ {result}")
 
-    with st.chat_message("assistant"):
-        with st.spinner("Thinking..."):
+    with st.chat_message("assistant", avatar="✨"):
+        with st.spinner("Thinking…"):
             try:
-                reply = st.session_state.agent.chat(prompt, on_tool=on_tool)
+                reply = agent.chat(prompt, on_tool=on_tool)
             except OllamaError as e:
                 reply = f"⚠️ {e}"
-        if logs and show_tools:
-            with st.expander(f"🔧 {len(logs)} tool call(s)"):
-                for line in logs:
-                    st.code(line, language="text")
-        st.markdown(reply)
-    st.session_state.chat.append(("assistant", reply, logs))
+        show_logs(logs)
+        st.markdown(as_markdown(reply))
+    ss.chat.append(("assistant", reply, logs))
+
+state = brain_state()
+hero.markdown(render_hero(state["domain"]), unsafe_allow_html=True)
+
+with st.sidebar:
+    st.markdown("### Agent inspector")
+    st.markdown(render_inspector(state), unsafe_allow_html=True)
+    st.markdown("### Try saying")
+    for icon, text in EXAMPLES:
+        st.button(f"{icon}  {text}", key=f"ex_{text}", on_click=queue, args=(text,))
+    st.markdown("### Controls")
+    st.button("🔄  New conversation", key="new_conv", on_click=new_conversation)
+    st.toggle("Show tool calls", value=True, key="show_tools")
+    st.caption(f"Brain: {agent.brain_name}")
