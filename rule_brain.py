@@ -9,7 +9,7 @@ import json
 import re
 from datetime import date, datetime, timedelta
 
-from db import CLINIC_SLOTS, DELIVERY_SLOTS
+from db import BUSINESS_INFO, CLINIC_SLOTS, DELIVERY_SLOTS, FLOWERS
 from tools import run_tool
 
 # ------------------------------------------------------------------ vocab
@@ -201,6 +201,44 @@ def parse_flowers(t: str, catalog: list):
 
 
 # ------------------------------------------------------------------ the brain
+# Offline answers to common questions, from the same business facts the LLM uses.
+FAQ = [  # (pattern, fact key, how to phrase it)
+    (r"\b(where|address|location|located|directions?|reach|how (do|can) i get)\b", "address", "{name} is at {v}."),
+    (r"\b(timings?|hours|open|close[sd]?|opening|closing)\b", "hours", "{name}: {v}"),
+    (r"\b(fees?|charges?|consultation cost|how much (is|does) (the )?(consultation|visit|appointment))\b",
+     "consultation_fee", "Consultation fee at {name}: {v}."),
+    (r"\b(phone|contact|call you|number for)\b", "phone", "You can call {name} on {v}."),
+    (r"\bpark", "parking", "{v}."),
+    (r"\b(pay|payment|upi|card payment|cash)\b", "payment", "{name} accepts: {v}."),
+    (r"\b(deliver(y)? (fee|charge|cost)|delivery free)\b", "delivery_fee", "Delivery: {v}."),
+    (r"\b(deliver to|delivery area|which areas|outside)\b", "delivery_area", "We deliver: {v}."),
+    (r"\b(cancel|cancellation)\b", "cancellation", "{v}."),
+    (r"\bwalk[- ]?ins?\b", "walk_ins", "{v}."),
+]
+QUESTION_RE = re.compile(r"\?|^(where|what|when|how|which|who|is|are|do|does|can|could|tell me)\b")
+
+
+def faq_answer(t: str, domain):
+    """Answer a factual question from BUSINESS_INFO, or None."""
+    if not QUESTION_RE.search(t):
+        return None
+    if "florist" in t or "flower" in t or "shop" in t or "deliver" in t:
+        domain = "florist"
+    elif "clinic" in t or "doctor" in t or "hospital" in t:
+        domain = "clinic"
+    if re.search(r"\b(price|cost|how much|rate)\b", t):  # flower prices from the catalog
+        hits = [f for f in FLOWERS if re.search(r"(?<![a-z])" + f[1].lower().rstrip("y") + r"(y|ies|s|es)?(?![a-z])", t)]
+        if hits:
+            return "Prices at Petal & Stem: " + ", ".join(f"{f[2]} {f[1]} Rs {f[3]:.0f}/stem" for f in hits) + "."
+    for pattern, key, phrase in FAQ:
+        if re.search(pattern, t):
+            for biz in ([domain] if domain else []) + ["clinic", "florist"]:
+                info = BUSINESS_INFO[biz]
+                if key in info:
+                    return phrase.format(name=info["name"], v=info[key])
+    return None
+
+
 class RuleBrain:
     def __init__(self, nlu=None) -> None:
         self.nlu = nlu              # LLM understanding (nlu.LLMUnderstanding) or None for offline rules
@@ -261,6 +299,15 @@ class RuleBrain:
             return EMERGENCY_REPLY
         if intent == "lookup" and e.get("booking_id"):
             return self._lookup(e.get("booking_kind") or "appointment", int(e["booking_id"]))
+        if intent == "question":
+            ans = (u.get("answer") or "").strip() or faq_answer(t, self.domain) or (
+                "Sorry, I don't have that information. You can call the clinic on "
+                f"{BUSINESS_INFO['clinic']['phone']} or the florist on {BUSINESS_INFO['florist']['phone']}.")
+            return self._resume(ans)
+        words = set(re.findall(r"[a-z']+", t))
+        if (not self.confirming and len(self.options) > 1 and words and not re.search(r"\d", t)
+                and words <= YES | {"please", "fine", "sure", "that"}):
+            e = {**e, "date": None, "time": None, "delivery_window": None}  # bare "yes" can't pick one of several
         if self.confirming:
             if u["confirmation"] == "yes":
                 return self._book()
@@ -286,6 +333,14 @@ class RuleBrain:
         reply = self._next_step()
         unwell = self.s.get("reason") and "check" not in str(self.s.get("reason")).lower()
         return EMPATHY + reply if newly_clinic and unwell else reply
+
+    def _resume(self, answer: str) -> str:
+        """Answer a side question, then steer back to the booking in progress."""
+        if self.confirming:  # mid-confirmation: show the summary again
+            return f"{answer}" + chr(10) * 2 + self._next_step()
+        if self.domain and self.last_question:
+            return f"{answer}\n\nBack to your booking: {self.last_question}"
+        return f"{answer} Would you like to book an appointment or order flowers?"
 
     def _apply(self, e: dict) -> bool:
         """Copy LLM-extracted details into the booking slots. Returns True if anything changed."""
@@ -359,6 +414,10 @@ class RuleBrain:
             return EMERGENCY_REPLY
         if re.search(r"\bwho are you\b|\bwhat are you\b|\bwhat can you do\b", t):
             return IDENTITY_REPLY
+
+        ans = faq_answer(t, self.domain)  # "where is the clinic?", "what are your timings?"
+        if ans:
+            return self._resume(ans)
 
         # booking lookup: "check order 3", "status of appointment #2"
         m = re.search(r"\b(appointment|order|booking)\b\D{0,15}#?\s*(\d+)\b", t)

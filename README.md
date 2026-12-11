@@ -38,6 +38,7 @@ The web UI's Agent Inspector shows which layer understood each message.
 - **Feelings and symptoms:** "I feel terrible" → General Physician, an empathetic reply, and the next available days.
 - **Emergencies:** "chest pain, can't breathe" → advice to call 112 or 108 instead of booking (human in the loop).
 - **Identity and off-topic:** "who are you", "what's the weather" → a short answer, then back to the booking.
+- **Questions about the businesses:** "where is her clinic?", "what is the fee?", "how much are roses?" are answered from the business facts in `db.py` (`BUSINESS_INFO`, doctors, flower catalog), then the agent returns to the booking. The LLM is told never to invent facts. The address, phone and fees are demo data: edit `BUSINESS_INFO` for real ones.
 - **Picking from options:** "the first one", "earliest", "9-12", "evening", "at 4".
 
 ### Tools (`tools.py`)

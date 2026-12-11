@@ -72,6 +72,37 @@ CLINIC_SLOTS = ["09:00", "09:30", "10:00", "10:30", "11:00", "11:30",
 DELIVERY_SLOTS = ["09:00-12:00", "12:00-15:00", "15:00-18:00", "18:00-21:00"]
 MAX_ORDERS_PER_DELIVERY_SLOT = 3
 
+# Business facts the agent may answer questions from (demo data: edit to match the real businesses).
+# The LLM is told to answer ONLY from these facts, the doctor list and the flower catalog.
+BUSINESS_INFO = {
+    "clinic": {
+        "name": "CityCare Clinic",
+        "address": "2nd Floor, Lotus Plaza, 14 MG Road, Indore 452001 (opposite Central Mall)",
+        "phone": "+91 731 400 1234",
+        "hours": "Mon-Sat, 09:00-12:00 and 14:00-17:00. Closed Sundays. Each doctor works only on their listed days.",
+        "consultation_fee": "Rs 500 (General Physician, Pediatrician), Rs 700 (Dentist, Dermatologist)",
+        "appointment_length": "30 minutes",
+        "payment": "Cash, UPI and cards",
+        "parking": "Free basement parking at Lotus Plaza",
+        "walk_ins": "Walk-ins are seen only if a slot is free; booking is recommended",
+        "cancellation": "Free cancellation up to 2 hours before the appointment by calling the clinic",
+        "emergency": "No emergency care. In an emergency call 112 (ambulance 108)",
+    },
+    "florist": {
+        "name": "Petal & Stem Florist",
+        "address": "Shop 3, Green Arcade, 22 Race Course Road, Indore 452003",
+        "phone": "+91 731 400 5678",
+        "hours": "Shop open daily 08:00-21:00",
+        "delivery_area": "Anywhere within Indore city limits",
+        "delivery_fee": "Free above Rs 1000, otherwise Rs 99",
+        "delivery_windows": "09:00-12:00, 12:00-15:00, 15:00-18:00, 18:00-21:00 (max 3 orders per window)",
+        "same_day": "Same-day delivery if ordered at least 3 hours before the window starts",
+        "card_message": "A free handwritten card message with every order",
+        "payment": "Cash on delivery, UPI and cards",
+        "freshness": "Flowers are sourced fresh every morning",
+    },
+}
+
 
 def init_db(reset: bool = False) -> None:
     if reset and DB_PATH.exists():
