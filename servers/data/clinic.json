@@ -1,0 +1,49 @@
+{
+  "clinic": {
+    "name": "CityCare Clinic",
+    "address": "12 MG Road, Indore",
+    "phone": "+91-731-400-1234",
+    "hours": "Mon-Sat 09:00-18:00, closed Sunday"
+  },
+  "slot_minutes": 30,
+  "departments": [
+    {
+      "id": "GEN",
+      "name": "General Medicine",
+      "description": "Fever, cold, cough, infections, general check-ups.",
+      "consultation_fee": 500
+    },
+    {
+      "id": "DEN",
+      "name": "Dental",
+      "description": "Teeth cleaning, fillings, root canal, tooth pain.",
+      "consultation_fee": 700
+    },
+    {
+      "id": "PED",
+      "name": "Pediatrics",
+      "description": "Children's health, vaccinations, growth check-ups (age 0-16).",
+      "consultation_fee": 600
+    },
+    {
+      "id": "ORT",
+      "name": "Orthopedics",
+      "description": "Bone, joint and back pain, fractures, sports injuries.",
+      "consultation_fee": 800
+    },
+    {
+      "id": "DER",
+      "name": "Dermatology",
+      "description": "Skin, hair and nail problems, allergies, acne.",
+      "consultation_fee": 650
+    }
+  ],
+  "doctors": [
+    {"id": "D101", "name": "Dr. Anita Sharma", "department": "GEN", "days": ["Mon", "Tue", "Wed", "Thu", "Fri"], "start": "09:00", "end": "13:00"},
+    {"id": "D102", "name": "Dr. Rohit Verma", "department": "GEN", "days": ["Mon", "Wed", "Fri", "Sat"], "start": "14:00", "end": "18:00"},
+    {"id": "D201", "name": "Dr. Kavita Joshi", "department": "DEN", "days": ["Mon", "Tue", "Thu", "Sat"], "start": "10:00", "end": "16:00"},
+    {"id": "D301", "name": "Dr. Sameer Khan", "department": "PED", "days": ["Tue", "Wed", "Thu", "Fri", "Sat"], "start": "09:00", "end": "12:00"},
+    {"id": "D401", "name": "Dr. Neha Gupta", "department": "ORT", "days": ["Mon", "Wed", "Fri"], "start": "11:00", "end": "17:00"},
+    {"id": "D501", "name": "Dr. Arjun Mehta", "department": "DER", "days": ["Tue", "Thu", "Sat"], "start": "10:00", "end": "14:00"}
+  ]
+}

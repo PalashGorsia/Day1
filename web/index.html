@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Assistant</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f7b74'/><path d='M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z' fill='white'/></svg>">
+<style>
+  :root {
+    --bg: #f5f7f8; --panel: #ffffff; --line: #e3e8ea; --text: #1d2a30; --muted: #66767d;
+    --accent: #0f7b74; --accent-soft: #e3f3f1; --warn: #b26b00; --warn-soft: #fff4e0;
+    --err: #b3261e; --err-soft: #fdecea; --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--text); background: var(--bg); height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+           background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .spacer { flex: 1; }
+  .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #bbb; }
+  .dot.on { background: #2e9d57; } .dot.off { background: var(--err); }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--panel); padding: 6px 12px; color: var(--text); }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+
+  main { flex: 1; display: grid; grid-template-columns: 260px 1fr 320px; min-height: 0; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 16px; }
+  aside.right { border-right: 0; border-left: 1px solid var(--line); }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+  aside section + section { margin-top: 20px; }
+  .info p { margin: 2px 0; font-size: 13px; }
+  .dept { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .dept:last-child { border-bottom: 0; }
+  .dept b { display: block; } .dept span { color: var(--muted); font-size: 12px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tools code { font-size: 11px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+
+  .chat { display: flex; flex-direction: column; min-height: 0; }
+  #log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 78%; padding: 10px 14px; border-radius: var(--radius); white-space: normal; word-wrap: break-word; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 3px; }
+  .msg.agent { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+  .msg.error { align-self: stretch; max-width: none; background: var(--err-soft); color: var(--err); border: 1px solid #f3c4c0; }
+  .msg ul { margin: 4px 0; padding-left: 20px; }
+  .msg table { border-collapse: collapse; margin: 6px 0; font-size: 13px; }
+  .msg th, .msg td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .msg th { background: var(--bg); }
+  .tool { align-self: flex-start; font-size: 12px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .tool.bad { color: var(--err); }
+  .approval { align-self: flex-start; background: var(--warn-soft); border: 1px solid #f1d39b; border-radius: var(--radius);
+              padding: 12px 14px; max-width: 78%; }
+  .approval h3 { margin: 0 0 6px; font-size: 14px; color: var(--warn); }
+  .approval table { border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+  .approval td { padding: 1px 12px 1px 0; vertical-align: top; }
+  .approval td:first-child { color: var(--muted); }
+  .approval .actions { display: flex; gap: 8px; }
+  .approval .result { font-size: 13px; font-weight: 600; }
+  .typing { align-self: flex-start; color: var(--muted); font-size: 13px; display: none; }
+  .typing.show { display: block; }
+
+  .suggest { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 20px 8px; }
+  .suggest button { font-size: 12px; border-radius: 999px; padding: 4px 10px; background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+  form { display: flex; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+  #input { flex: 1; resize: none; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; height: 44px; }
+  #input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+
+  .appt { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
+  .appt .top { display: flex; justify-content: space-between; gap: 8px; }
+  .appt .id { font-family: ui-monospace, monospace; font-size: 12px; }
+  .badge { font-size: 11px; border-radius: 999px; padding: 0 8px; background: var(--accent-soft); color: var(--accent); }
+  .badge.cancelled { background: var(--err-soft); color: var(--err); }
+  .appt .meta { color: var(--muted); font-size: 12px; }
+  .empty { color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } aside { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="clinicName">Clinic Assistant</h1>
+  <span class="sub">Appointment &amp; information agent · <span id="model">LLM</span> + MCP</span>
+  <span class="spacer"></span>
+  <span class="status"><span id="dot" class="dot"></span><span id="statusText">Connecting…</span></span>
+  <button id="newChat" title="Start a new conversation">New chat</button>
+</header>
+
+<main>
+  <aside>
+    <section class="info" id="clinicInfo"></section>
+    <section>
+      <h2>Departments</h2>
+      <div id="depts"></div>
+    </section>
+    <section>
+      <h2>MCP tools connected</h2>
+      <div class="tools" id="tools"><span class="empty">-</span></div>
+    </section>
+  </aside>
+
+  <div class="chat">
+    <div id="log">
+      <div class="msg agent">Hello! I can tell you about our departments and doctors, and book, check or cancel appointments. How can I help?</div>
+      <div class="typing" id="typing">Assistant is working…</div>
+    </div>
+    <div class="suggest" id="suggest">
+      <button>Which departments do you have?</button>
+      <button>I have a toothache, can I see someone tomorrow?</button>
+      <button>Book my child for a check-up next Tuesday</button>
+      <button>Cancel my appointment</button>
+    </div>
+    <form id="form">
+      <textarea id="input" placeholder="Type a message… (Enter to send, Shift+Enter for a new line)" disabled></textarea>
+      <button class="primary" id="send" disabled>Send</button>
+    </form>
+  </div>
+
+  <aside class="right">
+    <section>
+      <h2>Appointments (staff view)</h2>
+      <div id="appts"><span class="empty">No appointments yet.</span></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const log = $("log"), typing = $("typing"), input = $("input"), sendBtn = $("send");
+let ws, busy = false, ready = false;
+
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Small, safe markdown: escape first, then **bold**, `code`, bullet lists, line breaks.
+function inline(s) {
+  return s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+
+// Small, safe markdown: escape first, then **bold**, `code`, lists, tables, ### headings, line breaks.
+function md(text) {
+  const lines = esc(text).split("\n");
+  let html = "", inList = false, table = [];
+  const flushTable = () => {
+    if (!table.length) return;
+    const rows = table.filter(r => !/^\|?\s*:?-{2,}/.test(r.trim()))
+      .map(r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim())));
+    html += "<table>" + rows.map((cells, i) =>
+      "<tr>" + cells.map(c => i === 0 ? `<th>${c}</th>` : `<td>${c}</td>`).join("") + "</tr>").join("") + "</table>";
+    table = [];
+  };
+  for (const raw of lines) {
+    if (/^\s*\|.*\|\s*$/.test(raw)) { if (inList) { html += "</ul>"; inList = false; } table.push(raw); continue; }
+    flushTable();
+    const line = inline(raw);
+    const h = line.match(/^\s*#{1,6}\s+(.*)$/);
+    if (h) { if (inList) { html += "</ul>"; inList = false; } html += `<b>${h[1]}</b><br>`; continue; }
+    const m = line.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)$/);
+    if (m) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${m[1]}</li>`; continue; }
+    if (inList) { html += "</ul>"; inList = false; }
+    html += line.trim() === "" ? "<br>" : line + "<br>";
+  }
+  flushTable();
+  if (inList) html += "</ul>";
+  return html.replace(/(<br>)+$/, "");
+}
+
+function add(el) { log.insertBefore(el, typing); log.scrollTop = log.scrollHeight; return el; }
+function bubble(cls, html) { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; return add(d); }
+
+function setBusy(v) {
+  busy = v; typing.classList.toggle("show", v);
+  input.disabled = sendBtn.disabled = v || !ready;
+  if (!v && ready) input.focus();
+  log.scrollTop = log.scrollHeight;
+}
+
+function setStatus(state, text) { $("dot").className = "dot " + state; $("statusText").textContent = text; }
+
+const LABELS = { patient_name: "Patient", patient_phone: "Phone", doctor_id: "Doctor", date: "Date",
+                 time: "Time", reason: "Reason", appointment_id: "Appointment" };
+
+function approvalCard(ev) {
+  const title = ev.name === "book_appointment" ? "Confirm booking" :
+                ev.name === "cancel_appointment" ? "Confirm cancellation" : `Allow ${ev.name}?`;
+  const rows = Object.entries(ev.args).map(([k, v]) =>
+    `<tr><td>${esc(LABELS[k] || k)}</td><td>${esc(v)}</td></tr>`).join("");
+  const d = document.createElement("div");
+  d.className = "approval";
+  d.innerHTML = `<h3>${title}</h3><table>${rows}</table>
+    <div class="actions"><button class="primary" data-allow="1">Allow</button><button data-allow="0">Deny</button></div>`;
+  d.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const allow = b.dataset.allow === "1";
+    ws.send(JSON.stringify({ type: "approval", id: ev.id, allow }));
+    d.querySelector(".actions").outerHTML =
+      `<div class="result" style="color:${allow ? "var(--accent)" : "var(--err)"}">${allow ? "✓ Allowed" : "✗ Denied"}</div>`;
+  });
+  add(d);
+}
+
+function connect() {
+  setStatus("", "Connecting…");
+  const sock = ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onmessage = (e) => {
+    if (sock !== ws) return;
+    const ev = JSON.parse(e.data);
+    switch (ev.type) {
+      case "ready":
+        ready = true; setStatus("on", "Connected"); setBusy(false);
+        if (ev.model) $("model").textContent = ev.model;
+        $("tools").innerHTML = ev.tools.map(t => `<code>${esc(t)}</code>`).join("");
+        break;
+      case "busy": setBusy(ev.value); break;
+      case "tool": {
+        const d = document.createElement("div");
+        d.className = "tool" + (ev.ok ? "" : " bad");
+        d.textContent = `${ev.ok ? "⚙" : "⚠"} ${ev.name}(${Object.entries(ev.args).map(([k, v]) => `${k}=${JSON.stringify(v)}`).join(", ")})`;
+        add(d);
+        if (["book_appointment", "cancel_appointment"].includes(ev.name) && ev.ok) loadAppointments();
+        break;
+      }
+      case "approval_request": approvalCard(ev); break;
+      case "reply": bubble("agent", md(ev.text || "(no reply)")); if (ev.model) $("model").textContent = ev.model; break;
+      case "error": bubble("error", esc(ev.text)); break;
+    }
+  };
+  ws.onclose = () => { if (sock !== ws) return; ready = false; setBusy(false); setStatus("off", "Disconnected"); };
+}
+
+function send(text) {
+  text = text.trim();
+  if (!text || busy || !ready) return;
+  bubble("user", esc(text).replace(/\n/g, "<br>"));
+  ws.send(JSON.stringify({ type: "message", text }));
+  input.value = "";
+  $("suggest").style.display = "none";
+  setBusy(true);
+}
+
+$("form").onsubmit = (e) => { e.preventDefault(); send(input.value); };
+input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); } };
+$("suggest").querySelectorAll("button").forEach(b => b.onclick = () => send(b.textContent));
+$("newChat").onclick = () => {
+  if (ws) ws.close();
+  log.querySelectorAll(".msg, .tool, .approval").forEach((n, i) => { if (i > 0) n.remove(); });
+  $("suggest").style.display = "";
+  connect();
+};
+
+async function loadClinic() {
+  const r = await fetch("/api/clinic"); const { clinic, departments } = await r.json();
+  $("clinicName").textContent = clinic.name;
+  $("clinicInfo").innerHTML = `<h2>Clinic</h2><p><b>${esc(clinic.name)}</b></p><p>${esc(clinic.address)}</p>
+    <p>${esc(clinic.phone)}</p><p>${esc(clinic.hours)}</p>`;
+  $("depts").innerHTML = departments.map(d =>
+    `<div class="dept"><b>${esc(d.name)} · ₹${d.consultation_fee}</b><span>${esc(d.description)}</span></div>`).join("");
+}
+
+async function loadAppointments() {
+  const rows = await (await fetch("/api/appointments")).json();
+  $("appts").innerHTML = rows.length ? rows.map(b => `
+    <div class="appt">
+      <div class="top"><span class="id">${esc(b.appointment_id)}</span><span class="badge ${esc(b.status)}">${esc(b.status)}</span></div>
+      <div><b>${esc(b.patient_name)}</b> · ${esc(b.department)}</div>
+      <div class="meta">${esc(b.doctor_name)} · ${esc(b.date)} ${esc(b.time)}</div>
+      <div class="meta">${esc(b.reason)}</div>
+    </div>`).join("") : `<span class="empty">No appointments yet.</span>`;
+}
+
+loadClinic(); loadAppointments(); connect();
+</script>
+</body>
+</html>

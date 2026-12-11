@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "clinic": {
+      "command": "python",
+      "args": ["servers/clinic_server.py"]
+    }
+  }
+}

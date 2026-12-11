@@ -1,0 +1,6 @@
+anthropic[mcp]>=2.20
+mcp>=2.3,<3
+python-dotenv>=1.0
+fastapi>=0.115
+uvicorn[standard]>=0.30
+openai>=3.0
