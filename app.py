@@ -49,7 +49,8 @@ def brain_state() -> dict:
     rb = agent.rules
     if not rb:
         return {"domain": None, "llm": True}
-    return {"domain": rb.domain, "s": rb.s, "asked": rb.asked, "confirming": rb.confirming, "llm": False}
+    return {"domain": rb.domain, "s": rb.s, "asked": rb.asked, "confirming": rb.confirming, "llm": False,
+            "understood": rb.last_understanding, "nlu": rb.nlu}
 
 
 def fmt_value(key: str, s: dict):
@@ -79,6 +80,16 @@ def render_hero(domain) -> str:
             + "</div></div>")
 
 
+def understood_line(state: dict) -> str:
+    u = state.get("understood") or {}
+    if u.get("source") == "llm":
+        return f'<p class="status">🧠 Understood by LLM · intent: <b>{html.escape(str(u.get("intent")))}</b></p>'
+    if u.get("source") == "rules":
+        why = "LLM unavailable, used" if state.get("nlu") else "Understood by"
+        return f'<p class="status">📏 {why} keyword rules</p>'
+    return ""
+
+
 def render_inspector(state: dict) -> str:
     if state["llm"]:
         return ('<div class="inspector"><span class="pill">🧠 LLM brain</span>'
@@ -86,7 +97,8 @@ def render_inspector(state: dict) -> str:
     domain = state["domain"]
     if not domain:
         return ('<div class="inspector"><span class="pill">🧭 Detecting intent…</span>'
-                '<p class="status">Waiting to learn whether this is the clinic or the florist.</p></div>')
+                '<p class="status">Waiting to learn whether this is the clinic or the florist.</p>'
+                + understood_line(state) + "</div>")
     s, fields = state["s"], FIELD_LABELS[domain]
     asking = ASKED_FIELDS.get(state["asked"] or "", [])
     rows, filled = [], 0
@@ -105,7 +117,7 @@ def render_inspector(state: dict) -> str:
     status = ("✅ All details collected. Waiting for your <b>yes</b>." if state["confirming"]
               else f"{filled}/{len(fields)} details collected")
     return (f'<div class="inspector">{pill}<div class="bar"><i style="width:{pct}%"></i></div>'
-            + "".join(rows) + f'<p class="status">{status}</p></div>')
+            + "".join(rows) + f'<p class="status">{status}</p>' + understood_line(state) + "</div>")
 
 
 def show_logs(logs: list) -> None:

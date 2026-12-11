@@ -1,9 +1,11 @@
 """Booking agent: the LLM is the "brain", tools.py is the "body".
 
 Brain options (set BRAIN in the environment or .env):
-  auto   (default) use Ollama if it's running, otherwise the offline rule-based brain
-  ollama a local LLM served by Ollama (no API key needed)
-  rules  the offline rule-based brain in rule_brain.py (no LLM, no internet)
+  hybrid (default) an LLM understands each message (nlu.py: Claude if ANTHROPIC_API_KEY is set,
+         else Ollama if running); deterministic rules decide and tools execute.
+         With no LLM available it falls back to offline keyword understanding.
+  rules  offline keyword understanding only (no LLM, no internet)
+  ollama the LLM runs the whole tool-calling loop itself (needs Ollama)
 Uses only the Python standard library, so no pip install is needed for the terminal chat.
 
 Run in the terminal:  python agent.py
@@ -16,6 +18,7 @@ import urllib.request
 from datetime import date
 
 from db import init_db
+from nlu import make_nlu
 from rule_brain import RuleBrain
 from tools import TOOL_SCHEMAS, run_tool
 
@@ -25,9 +28,9 @@ try:  # optional: read settings from .env if python-dotenv is installed
 except ImportError:
     pass
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 MODEL = os.getenv("MODEL", "qwen2.5:7b")
-BRAIN = os.getenv("BRAIN", "auto").lower()
+BRAIN = os.getenv("BRAIN", "hybrid").lower()
 MAX_TOOL_ROUNDS = 15
 
 
@@ -77,9 +80,13 @@ class BookingAgent:
     def __init__(self) -> None:
         init_db()
         self.messages: list = [{"role": "system", "content": SYSTEM_PROMPT}]
-        use_rules = BRAIN == "rules" or (BRAIN == "auto" and not ollama_available())
-        self.rules = RuleBrain() if use_rules else None
-        self.brain_name = "offline rule-based brain" if use_rules else f"Ollama ({MODEL})"
+        if BRAIN in ("ollama", "ollama-agent"):  # LLM runs the whole tool loop itself
+            self.rules, self.brain_name = None, f"Ollama tool-calling agent ({MODEL})"
+            return
+        nlu = None if BRAIN == "rules" else make_nlu()  # hybrid: LLM understands, rules decide
+        self.rules = RuleBrain(nlu=nlu)
+        self.brain_name = (f"Hybrid: {nlu.name} understands, rules decide" if nlu
+                           else "offline rule-based brain (no LLM found)")
 
     def reset(self) -> None:
         self.messages = self.messages[:1]

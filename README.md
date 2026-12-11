@@ -11,23 +11,34 @@ An agent is a **brain** (intelligence) plus a **body** (tools).
 User message
    │
    ▼
-[INTELLIGENCE]   detect intent (clinic / florist / unclear) and extract details
-   │             (dates, times, doctor, flowers, quantities, name, phone, address…)
+[INTELLIGENCE]   nlu.py: an LLM reads the message and returns structured JSON
+   │             {intent, date, time, specialty, reason, flowers, window, name, phone…}
+   │             (offline keyword rules if no LLM is available)
    ▼
-[DETERMINISTIC]  what's still missing? → ask a follow-up question
-   │             all details present?  → show a summary and ask for "yes"
+[DETERMINISTIC]  rule_brain.py: what's still missing? → ask a follow-up question
+   │             doctor off that day? → offer the next available days
+   │             all details present? → show a summary and ask for "yes"
    ▼
-[EXECUTION]      tools → SQLite database (check availability, book, look up)
+[EXECUTION]      tools.py → SQLite database (check availability, book, look up)
 ```
+The LLM only *understands*. It never books anything. Decisions and actions stay in
+deterministic code, so the agent can't invent a doctor, a price or a booking.
 
-### Brains
-`agent.py` picks one automatically (`BRAIN=auto`):
-| Brain | When it's used |
+### Brain modes (`BRAIN` in `.env`)
+| Mode | What happens |
 |---|---|
-| **Ollama** (local LLM, default `qwen2.5:7b`) | If Ollama is running on `localhost:11434` |
-| **Offline rule-based brain** (`rule_brain.py`) | Otherwise. Needs no LLM, internet or API key. Force it with `BRAIN=rules` |
+| `hybrid` (default) | The LLM understands, the rules decide, the tools execute. Uses Claude if `ANTHROPIC_API_KEY` is set, otherwise Ollama if it's running, otherwise offline keyword rules |
+| `rules` | Offline keyword understanding only: no LLM, no internet, no key |
+| `ollama` | The LLM runs the whole tool-calling loop itself (needs Ollama) |
 
-Both brains use the same tools and the same database.
+If the LLM fails mid-conversation (network, timeout), that message falls back to the offline rules, so the chat never breaks.
+The web UI's Agent Inspector shows which layer understood each message.
+
+### Built-in handling
+- **Feelings and symptoms:** "I feel terrible" → General Physician, an empathetic reply, and the next available days.
+- **Emergencies:** "chest pain, can't breathe" → advice to call 112 or 108 instead of booking (human in the loop).
+- **Identity and off-topic:** "who are you", "what's the weather" → a short answer, then back to the booking.
+- **Picking from options:** "the first one", "earliest", "9-12", "evening", "at 4".
 
 ### Tools (`tools.py`)
 | Business | Tool | Purpose |
@@ -46,7 +57,8 @@ The tools enforce the business rules themselves: no past dates, doctor working d
 | File | What it does |
 |---|---|
 | `agent.py` | Picks the brain, runs the agent loop (LLM mode), terminal chat |
-| `rule_brain.py` | Offline brain: intent detection, slot filling, follow-ups, confirmation |
+| `nlu.py` | LLM understanding layer: prompt, JSON schema, Claude and Ollama providers |
+| `rule_brain.py` | Deterministic flow (slots, follow-ups, confirmation) and the offline keyword fallback |
 | `tools.py` | Tool functions and the JSON schemas the LLM sees |
 | `db.py` | SQLite schema and seed data (doctors, flowers, slots) |
 | `app.py` | Streamlit web chat: liquid-glass UI, live Agent Inspector (detected intent, collected and missing details), clickable examples, tool-call log |
@@ -62,7 +74,7 @@ Web UI:
 pip install -r requirements.txt
 streamlit run app.py         # http://localhost:8501
 ```
-Optional settings go in `.env` (see `.env.example`): `BRAIN`, `MODEL`, `OLLAMA_URL`.
+Optional settings go in `.env` (see `.env.example`): `BRAIN`, `LLM_PROVIDER`, `ANTHROPIC_API_KEY`, `MODEL`, `OLLAMA_URL`.
 
 ## Try it
 | Scenario | Say |
@@ -80,4 +92,5 @@ Optional settings go in `.env` (see `.env.example`): `BRAIN`, `MODEL`, `OLLAMA_U
 - [ ] Test suite for failure cases and unpredictable input
 - [ ] Smarter understanding: typos, synonyms, corrections, Hinglish
 - [ ] Cancel and reschedule
-- [ ] LLM plug-in interface and a deterministic / intelligence / execution breakdown doc
+- [x] LLM understanding layer (hybrid), with offline fallback
+- [ ] Deterministic / intelligence / execution breakdown doc

@@ -41,8 +41,9 @@ def get_available_slots(doctor_id: int, date_str: str) -> dict:
                     "note": f"{doc['name']} does not work on {day}. Works on: {doc['working_days']}."}
         taken = {r["time"] for r in conn.execute(
             "SELECT time FROM appointments WHERE doctor_id=? AND date=?", (doctor_id, date_str))}
+    now = datetime.now().strftime("%H:%M") if d == date.today() else "00:00"  # no past times today
     return {"doctor": doc["name"], "date": date_str,
-            "available_slots": [s for s in CLINIC_SLOTS if s not in taken]}
+            "available_slots": [s for s in CLINIC_SLOTS if s not in taken and s > now]}
 
 
 def book_appointment(patient_name: str, phone: str, doctor_id: int,
