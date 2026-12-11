@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Booking Agent</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M8 1l7 7-7 7-7-7z' fill='%232f6fdb'/></svg>" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◆</span>
+      <div>
+        <h1 id="business-name">Booking Agent</h1>
+        <p id="business-desc" class="muted"></p>
+      </div>
+    </div>
+    <div id="active-business" class="active-business" aria-live="polite" title="The business the agent is currently helping with"></div>
+    <button id="new-chat" class="ghost" type="button">New conversation</button>
+  </header>
+
+  <main class="layout">
+    <section class="chat" aria-label="Conversation">
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="suggestions" class="suggestions"></div>
+      <div id="confirm-bar" class="confirm-bar" hidden>
+        <span>The agent is waiting for your confirmation.</span>
+        <button type="button" data-say="Yes, please confirm.">Confirm</button>
+        <button type="button" class="ghost" data-say="No, I'd like to change something.">Change something</button>
+      </div>
+      <form id="composer" class="composer">
+        <input id="input" type="text" autocomplete="off" placeholder="Type a message…" maxlength="4000" aria-label="Message" />
+        <button id="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="activity" aria-label="Agent activity">
+      <h2>Agent activity</h2>
+      <p class="muted small">Tool calls chosen by the LLM, with inputs and backend results.</p>
+      <div id="trace" class="trace"></div>
+      <p id="llm-name" class="muted small footer-note"></p>
+    </aside>
+  </main>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

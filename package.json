@@ -1,0 +1,23 @@
+{
+  "name": "agentic-booking-agent",
+  "version": "1.0.0",
+  "description": "Reusable LLM-powered booking agent (clinic appointments and florist orders) with tool calling, persistent backend and chat UI.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "seed": "node --env-file-if-exists=.env scripts/seed.js",
+    "test": "node --test --test-reporter=spec \"tests/**/*.test.js\"",
+    "scenarios": "node --env-file-if-exists=.env scripts/live-scenarios.js",
+    "chat": "node --env-file-if-exists=.env scripts/cli-chat.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "express": "^5.3.0"
+  }
+}
