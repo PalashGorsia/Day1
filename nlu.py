@@ -95,7 +95,9 @@ If the user is answering the assistant's last question, the intent is that conve
 
 entities: fill ONLY what the latest message says (or clearly answers the last question); else null.
 - date: YYYY-MM-DD. Resolve "today", "tomorrow", weekdays ("friday" = the next Friday after today), "20 dec".
-  If the offered options are dates, "the first one" / "Monday's fine" / "yes" picks from them.
+  If the offered options are dates, "the first one" / "Monday's fine" picks from them.
+- A bare "yes"/"ok" picks an offered option ONLY when exactly one option was offered; never guess
+  among several (leave the field null so the assistant asks again).
 - time: "HH:MM" 24h for a clinic time ("4pm" -> "16:00", "the first one" -> first offered option),
   or "morning"/"afternoon"/"evening" if only a part of day is given.
 - specialty: map symptoms: general unwellness, fever, cold, cough, headache, fatigue, stomach,
@@ -156,6 +158,7 @@ class LLMUnderstanding:
         self.provider, self.model = provider, model
         self.system = build_system_prompt()
         self.last_error = None
+        self.served_by = model
         if provider == "anthropic":
             import anthropic
             # Use the public API unless explicitly overridden (ignores other tools' ANTHROPIC_BASE_URL).
@@ -199,18 +202,32 @@ class LLMUnderstanding:
             "generationConfig": {"temperature": 0, "responseMimeType": "application/json",
                                  "responseSchema": GEMINI_SCHEMA},
         }).encode()
-        req = urllib.request.Request(
-            f"{base}/v1beta/models/{self.model}:generateContent", data=body,
-            headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-        try:
-            with urllib.request.urlopen(req, timeout=60) as r:
-                resp = json.loads(r.read())
-        except urllib.error.HTTPError as e:  # surface Google's message (bad key, wrong model, quota...)
+        # Busy, overloaded or slow -> try the next model before giving up to the offline rules.
+        backups = os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3.5-flash-lite,gemini-flash-latest,gemini-3.5-flash")
+        models = [self.model] + [m.strip() for m in backups.split(",") if m.strip() and m.strip() != self.model]
+        timeout = float(os.getenv("GEMINI_TIMEOUT", "12"))
+        for i, model in enumerate(models):
+            last = i == len(models) - 1
+            req = urllib.request.Request(
+                f"{base}/v1beta/models/{model}:generateContent", data=body,
+                headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
             try:
-                msg = json.loads(e.read())["error"]["message"]
-            except Exception:
-                msg = e.reason
-            raise RuntimeError(f"Gemini HTTP {e.code}: {msg}") from None
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    resp = json.loads(r.read())
+                self.served_by = model
+                break
+            except urllib.error.HTTPError as e:  # surface Google's message (bad key, wrong model, quota...)
+                try:
+                    msg = json.loads(e.read())["error"]["message"]
+                except Exception:
+                    msg = e.reason
+                if e.code in (404, 429, 500, 503) and not last:
+                    continue
+                raise RuntimeError(f"Gemini HTTP {e.code} ({model}): {msg}") from None
+            except (TimeoutError, urllib.error.URLError) as e:
+                if not last:
+                    continue
+                raise RuntimeError(f"Gemini timed out or unreachable ({model}): {e}") from None
         cand = (resp.get("candidates") or [{}])[0]
         parts = cand.get("content", {}).get("parts") or []
         if not parts:
@@ -250,7 +267,7 @@ def make_nlu():
             if choice == "anthropic":
                 raise
     if choice in ("gemini", "auto") and os.getenv("GEMINI_API_KEY"):
-        return LLMUnderstanding("gemini", os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
+        return LLMUnderstanding("gemini", os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest"))
     if choice in ("ollama", "auto") and _ollama_up():
         return LLMUnderstanding("ollama", os.getenv("MODEL", "qwen2.5:7b"))
     return None

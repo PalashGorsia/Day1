@@ -125,6 +125,10 @@ def parse_time(t: str):
         if 1 <= h <= 7:  # "3:30" in a clinic context means afternoon
             h += 12
         return f"{h:02d}:{m[2]}"
+    m = re.search(r"\b(?:at|around|about|by|after|before|near)\s+(\d{1,2})(?:\s*(?:ish|o'?clock))?\b", t)
+    if m and 1 <= int(m[1]) <= 12:  # "around 11", "at 4" (1-8 are taken as pm)
+        h = int(m[1])
+        return f"{h + 12 if h < 9 else h:02d}:00"
     for word in ("morning", "afternoon", "evening", "night"):
         if word in t:
             return word
@@ -135,7 +139,7 @@ def parse_time(t: str):
 
 ORDINALS = [(r"\b(first|1st|earliest|option 1|number 1)\b", 0), (r"\b(second|2nd|option 2|number 2)\b", 1),
             (r"\b(third|3rd|option 3|number 3)\b", 2), (r"\b(fourth|4th|option 4|number 4)\b", 3),
-            (r"\b(last|latest)\b", -1)]
+            (r"\b(last|latest|later|latter)\b", -1)]
 
 
 def pick_option(t: str, options: list):
@@ -211,6 +215,7 @@ class RuleBrain:
         self.confirming = False
         self.options: list = []     # choices we just listed (times / delivery windows)
         self.last_question = None
+        self._turn_start = "{}"
 
     # -- tool helper: every data lookup / action goes through tools.py
     def tool(self, name: str, **args):
@@ -224,6 +229,7 @@ class RuleBrain:
         self.on_tool = on_tool
         raw = user_text.strip()
         t = raw.lower()
+        self._turn_start = json.dumps(self.s, sort_keys=True, default=str)  # to tell if this turn taught us anything
 
         if _has_word(t, ["start over", "reset"]):
             self.reset()
@@ -506,7 +512,8 @@ class RuleBrain:
         return self._clinic_step() if self.domain == "clinic" else self._florist_step()
 
     def _ask(self, slot: str, text: str, options=None) -> str:
-        repeat = slot == self.asked and text == self.last_question
+        learned = json.dumps(self.s, sort_keys=True, default=str) != self._turn_start
+        repeat = slot == self.asked and text == self.last_question and not learned
         self.asked, self.last_question = slot, text
         self.options = options or []
         if repeat:
@@ -567,8 +574,14 @@ class RuleBrain:
             s["time"] = tm = pick[0] if pick else None
         if not tm or tm not in free:
             s.pop("time", None)
-            pre = f"{tm} is taken. " if tm else ""
-            return self._ask("time", f"{pre}Free times with {doc['name']} on {nice}: {', '.join(free)}. "
+            tm = tm or s.get("time_pref")  # remember what they wanted while they choose an alternative
+            if tm and re.fullmatch(r"\d{2}:\d{2}", tm):  # taken or off-hours: offer the closest free times
+                s["time_pref"] = tm
+                mins = lambda x: int(x[:2]) * 60 + int(x[3:])
+                near = sorted(sorted(free, key=lambda x: abs(mins(x) - mins(tm)))[:2])
+                return self._ask("time", f"{tm} isn't available with {doc['name']} on {nice}. The closest "
+                                         f"free times are {' or '.join(near)}. Which one works?", options=near)
+            return self._ask("time", f"Free times with {doc['name']} on {nice}: {', '.join(free)}. "
                                      "Which time suits you?", options=free)
         if "name" not in s or "phone" not in s:
             need = " and ".join(x for x in ("name", "phone number") if x.split()[0] not in s)
