@@ -1,0 +1,10 @@
+# Secrets
+.env
+
+# Local environment and generated files
+.venv/
+__pycache__/
+audit.log
+
+# Docs kept local
+README.md
