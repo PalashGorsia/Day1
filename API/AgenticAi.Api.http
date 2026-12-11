@@ -1,0 +1,6 @@
+@AgenticAi.Api_HostAddress = http://localhost:5132
+
+GET {{AgenticAi.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

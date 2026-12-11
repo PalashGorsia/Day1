@@ -1,0 +1,155 @@
+<div class="shell" [class.florist-theme]="runtimeEnv() === 'florist'">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">{{ runtimeEnv() === 'clinic' ? '🏥' : '💐' }}</div>
+      <div>
+        <h1>{{ runtimeEnv() === 'clinic' ? 'Sunrise Health Clinic' : 'BloomCraft Florist' }}</h1>
+        <p>{{ runtimeEnv() === 'clinic' ? '24/7 Appointment Assistant' : 'Personal Floral Concierge' }}</p>
+      </div>
+    </div>
+
+    <div class="env-switcher">
+      <button
+        type="button"
+        class="env-btn"
+        [class.active]="runtimeEnv() === 'clinic'"
+        (click)="switchEnvironment('clinic')">
+        🏥 Clinic
+      </button>
+      <button
+        type="button"
+        class="env-btn"
+        [class.active]="runtimeEnv() === 'florist'"
+        (click)="switchEnvironment('florist')">
+        💐 Florist Shop
+      </button>
+    </div>
+
+    <button type="button" class="reset-btn" (click)="resetConversation()">New Chat</button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-banner">{{ errorMessage() }}</div>
+  }
+
+  <main class="workspace">
+    <!-- Customer Chat -->
+    <section class="chat-panel card">
+      <div class="panel-header">
+        <h2>Chat with {{ stateSnapshot()?.playbook?.assistantName || 'Assistant' }}</h2>
+        <span class="online-dot">● Online</span>
+      </div>
+
+      <div class="quick-prompts">
+        @for (prompt of starterPrompts(); track prompt) {
+          <button type="button" class="chip" (click)="sendPrompt(prompt)">
+            {{ prompt }}
+          </button>
+        }
+      </div>
+
+      <div class="messages">
+        @for (msg of messages(); track $index) {
+          <div class="message" [class.user]="msg.role === 'user'" [class.assistant]="msg.role === 'assistant'">
+            <div class="msg-meta">
+              <span>{{ msg.role === 'user' ? 'You' : (stateSnapshot()?.playbook?.assistantName || 'Assistant') }}</span>
+              <span>{{ msg.timestamp }}</span>
+            </div>
+            <div class="msg-body">{{ msg.content }}</div>
+          </div>
+        }
+        @if (isLoading()) {
+          <div class="message assistant">
+            <div class="msg-body typing">Typing...</div>
+          </div>
+        }
+      </div>
+
+      <form class="chat-input" (ngSubmit)="sendPrompt()">
+        <input
+          type="text"
+          [ngModel]="userInput()"
+          (ngModelChange)="userInput.set($event)"
+          name="userInput"
+          [placeholder]="runtimeEnv() === 'clinic' ? 'Ask about doctors, slots, or book a visit...' : 'Ask about bouquets, delivery dates, or place an order...'"
+          [disabled]="isLoading()" />
+        <button type="submit" [disabled]="isLoading() || !userInput().trim()">Send</button>
+      </form>
+    </section>
+
+    <!-- Customer-Useful Side Panel -->
+    <aside class="side-panel card">
+      <div class="panel-header">
+        <h2>{{ runtimeEnv() === 'clinic' ? 'Available Slots & Appointments' : 'Bouquets & Your Orders' }}</h2>
+      </div>
+
+      <div class="side-content">
+        @if (stateSnapshot()) {
+          @if (runtimeEnv() === 'clinic') {
+            <h3>Open Doctor Slots</h3>
+            <div class="data-list">
+              @for (slot of stateSnapshot()!.slots; track slot.id) {
+                <div class="data-item" [class.booked]="slot.booked">
+                  <div>
+                    <strong>{{ slot.doctorName }}</strong> · {{ slot.specialty }}
+                    <div class="sub">{{ slot.date }} at {{ slot.time }} · ${{ slot.fee }}</div>
+                  </div>
+                  @if (!slot.booked) {
+                    <button type="button" class="action-btn" (click)="selectSlot(slot.id)">Book</button>
+                  } @else {
+                    <span class="status-badge closed">Booked</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <h3>Confirmed Appointments</h3>
+            <div class="data-list">
+              @for (apt of stateSnapshot()!.appointments; track apt.appointmentId) {
+                <div class="data-item">
+                  <div>
+                    <strong>{{ apt.appointmentId }}</strong> · {{ apt.patientName }}
+                    <div class="sub">{{ apt.doctorName }} · {{ apt.date }} {{ apt.time }}</div>
+                  </div>
+                  <span class="status-badge">{{ apt.status }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <h3>Fresh Bouquets</h3>
+            <div class="data-list">
+              @for (item of stateSnapshot()!.catalog; track item.id) {
+                <div class="data-item">
+                  <div>
+                    <strong>{{ item.name }}</strong> · ${{ item.price }}
+                    <div class="sub">{{ item.description }} ({{ item.stock }} left)</div>
+                  </div>
+                  <button
+                    type="button"
+                    class="action-btn"
+                    [disabled]="item.stock <= 0"
+                    (click)="selectBouquet(item.name)">
+                    Order
+                  </button>
+                </div>
+              }
+            </div>
+
+            <h3>Recent Orders</h3>
+            <div class="data-list">
+              @for (order of stateSnapshot()!.orders; track order.orderId) {
+                <div class="data-item">
+                  <div>
+                    <strong>{{ order.orderId }}</strong> · {{ order.bouquetName }}
+                    <div class="sub">To {{ order.recipientName }} · {{ order.deliveryDate }}</div>
+                  </div>
+                  <span class="status-badge">{{ order.status }}</span>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+    </aside>
+  </main>
+</div>
